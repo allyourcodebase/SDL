@@ -9,6 +9,10 @@
             .hash = "N-V-__8AACpx-AKEJIUZ0-XrP9-96MpSaw17FJ7L6B7LmO42",
             .upstream_version = "3.4.18", // https://github.com/allyourcodebase/SDL/issues/44
         },
+        .translate_c = .{
+            .url = "git+https://codeberg.org/ziglang/translate-c/#1c795a14591a3cd5971091ec591d83cfae8f33d2",
+            .hash = "translate_c-0.1.0-dev-Q_BUWkpmBwBZ7lLLG-TDpP_vLpP5bA0s8lebAjv7EON1",
+        },
         // Linux dependencies
         .dbus = .{
             .upstream_version = "1.16.2",
