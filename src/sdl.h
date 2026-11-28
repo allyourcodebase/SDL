@@ -40,6 +40,9 @@
 // Include the main SDL header, this header provides most other SDL headers.
 #include <SDL3/SDL.h>
 
+// Include the SDL revision header, this header defines the SDL_REVISION macro.
+#include <SDL3/SDL_revision.h>
+
 // This is not pulling in the full Vulkan API to every build. It's just pulling in a few functions
 // that can be called to load the API and integrate with SDL.
 #include <SDL3/SDL_vulkan.h>
