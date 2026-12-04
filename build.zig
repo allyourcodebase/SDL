@@ -143,7 +143,7 @@ pub fn build(b: *std.Build) !void {
 
     // Translate the SDL headers and export them as a Zig module
     const translate_c = b.dependency("translate_c", .{});
-    const translator: Translator = .init(translate_c, .{
+    const translator: Translator = .init(b, translate_c, .{
         .c_source_file = b.path("src/sdl.h"),
         .target = target,
         .optimize = optimize orelse std.builtin.OptimizeMode.Debug,
@@ -157,7 +157,7 @@ pub fn build(b: *std.Build) !void {
     if (system_paths.include) |p| module.addSystemIncludePath(p);
     if (system_paths.framework) |p| module.addSystemFrameworkPath(p);
     if (system_paths.library) |p| module.addLibraryPath(p);
-    b.modules.putNoClobber(
+    b.package.modules.putNoClobber(
         b.graph.arena,
         b.graph.dupeString("sdl3"),
         module,
