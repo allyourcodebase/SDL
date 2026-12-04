@@ -63,6 +63,8 @@ pub fn build(b: *std.Build) !void {
     assert(sdl_so_version.major == 3);
     sdl_so_version.major = 0;
 
+    const sdl_vendor_info = std.fmt.comptimePrint("\"{s} {s}\"", .{ "https://github.com/allyourcodebase/SDL", build_zon.version });
+
     // Create the library
     const lib = b.addLibrary(.{
         .name = "SDL3",
@@ -81,10 +83,7 @@ pub fn build(b: *std.Build) !void {
         },
         .static => lib.root_module.addCMacro("SDL_STATIC_LIB", "1"),
     }
-    lib.root_module.addCMacro("SDL_VENDOR_INFO", std.fmt.comptimePrint("\"{s} {s}\"", .{
-        "https://github.com/allyourcodebase/SDL",
-        build_zon.version,
-    }));
+    lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -147,6 +146,7 @@ pub fn build(b: *std.Build) !void {
         .optimize = optimize orelse std.builtin.OptimizeMode.Debug,
     });
     translate_c.defineCMacro("USING_GENERATED_CONFIG_H", "1");
+    translate_c.defineCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
     translate_c.addIncludePath(upstream.path("include"));
     translate_c.addIncludePath(upstream.path("src/video/khronos"));
     const module = translate_c.addModule("sdl3");
