@@ -63,7 +63,7 @@ pub fn build(b: *std.Build) !void {
     assert(sdl_so_version.major == 3);
     sdl_so_version.major = 0;
 
-    const sdl_vendor_info = std.fmt.comptimePrint("\"{s} {s}\"", .{"https://github.com/allyourcodebase/SDL", build_zon.version});
+    const sdl_vendor_info = std.fmt.comptimePrint("\"{s} {s}\"", .{ "https://github.com/allyourcodebase/SDL", build_zon.version });
 
     // Create the library
     const lib = b.addLibrary(.{
