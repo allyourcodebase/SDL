@@ -13,6 +13,9 @@ pub fn build(
 
     const upstream = b.dependency("sdl", .{});
 
+    // https://github.com/allyourcodebase/SDL/issues/55
+    lib.root_module.sanitize_c = .off;
+
     // The iOS SDK is not bundled with Zig, so its headers and frameworks have to be passed in.
     const SystemPaths = root.SystemPaths;
     const framework_path = SystemPaths.printMissingSystemPathOption(paths.framework, "framework_path", "iOS");
@@ -44,10 +47,7 @@ pub fn build(
     lib.root_module.linkFramework("CoreHaptics", .{ .weak = true });
 
     // Add the platform specific sources
-    const objc_flags = root.flags.* ++ [_][]const u8{
-        "-fobjc-arc",
-        "-fno-sanitize=builtin",
-    };
+    const objc_flags = root.flags.* ++ [_][]const u8{"-fobjc-arc"};
     lib.root_module.addCSourceFiles(.{
         .files = &(sources.uikit ++ sources.apple ++ sources.pthread),
         .root = upstream.path("src"),
