@@ -6,13 +6,14 @@ SDL ported to the Zig build system.
 
 Supports cross compilation and custom platform configuration.
 
-# Versioning
+# Branches
 
-See `build.zig.zon` for the current Zig version, see releases for support for previous Zig versions.
+Releases of this project are available on its `release-*` branches. The last release branch to
+support Zig 0.16 and 0.17 is `release-1.1.x+3.4.x`.
 
-The versions specified in `build.zig.zon` are split between the package version (before the plus)
-and the SDL version (after the plus). For example, version `1.0.0+3.4.4` is package version 1.0.0
-with support for SDL 3.4.4.
+Versions are split between the package version (before the plus) and the SDL version (after the
+plus.) For example, version `1.1.2+3.4.22` is package version `1.1.2` which builds SDL version
+`3.4.22`.
 
 For SDL2, see the SDL2 branch.
 
