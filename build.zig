@@ -75,10 +75,6 @@ pub fn build(b: *std.Build) !void {
         "SDL_MAIN_USE_CALLBACKS",
         "Use SDL's callack interface. Defaults to false.",
     ) orelse false;
-    const sdl_main_macro_name = if (sdl_main_use_callbacks)
-        "SDL_MAIN_USE_CALLBACKS"
-    else
-        "SDL_MAIN_NOIMPL";
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
@@ -107,7 +103,7 @@ pub fn build(b: *std.Build) !void {
         .static => lib.root_module.addCMacro("SDL_STATIC_LIB", "1"),
     }
     lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
-    lib.root_module.addCMacro(sdl_main_macro_name, "1");
+    if (sdl_main_use_callbacks) lib.root_module.addCMacro("SDL_MAIN_USE_CALLBACKS", "1");
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -172,7 +168,11 @@ pub fn build(b: *std.Build) !void {
     });
     translator.defineCMacro("USING_GENERATED_CONFIG_H", "1");
     translator.defineCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
-    translator.defineCMacro(sdl_main_macro_name, "1");
+    if (sdl_main_use_callbacks) {
+        translator.defineCMacro("SDL_MAIN_USE_CALLBACKS", "1");
+    } else {
+        translator.defineCMacro("SDL_MAIN_NOIMPL", "1");
+    }
     translator.addIncludePath(upstream.path("include"));
     translator.addIncludePath(upstream.path("src/video/khronos"));
     if (system_paths.include) |p| translator.addSystemIncludePath(p);
