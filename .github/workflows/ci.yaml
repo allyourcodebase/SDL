@@ -39,19 +39,22 @@ jobs:
       - name: Build for Windows
         # See issue #40
         if: matrix.zig-version != 'master'
-        run: zig build example -Dtarget=x86_64-windows-gnu --summary all
-        run: zig build example -Dtarget=x86_64-windows-gnu --summary all -DSDL_MAIN_USE_CALLBACKS
+        run: |
+          zig build example -Dtarget=x86_64-windows-gnu --summary all
+          zig build example -Dtarget=x86_64-windows-gnu --summary all -DSDL_MAIN_USE_CALLBACKS
 
       - name: Build for Linux
-        run: zig build example -Dtarget=x86_64-linux-gnu --summary all
-        run: zig build example -Dtarget=x86_64-linux-gnu --summary all -DSDL_MAIN_USE_CALLBACKS
+        run: |
+          zig build example -Dtarget=x86_64-linux-gnu --summary all
+          zig build example -Dtarget=x86_64-linux-gnu --summary all -DSDL_MAIN_USE_CALLBACKS
 
       - name: Build for macOS
         if: runner.os == 'macOS'
         # We don't support cross compiling for macOS, so don't set a target just build
         # the native target
-        run: zig build example --summary all
-        run: zig build example --summary all -DSDL_MAIN_USE_CALLBACKS
+        run: |
+          zig build example --summary all
+          zig build example --summary all -DSDL_MAIN_USE_CALLBACKS
 
       - name: Build for iOS
         if: runner.os == 'macOS'
@@ -59,6 +62,4 @@ jobs:
         run: |
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dframework_path="$SDK/System/Library/Frameworks" --summary all
-        run: |
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dframework_path="$SDK/System/Library/Frameworks" --summary all -DSDL_MAIN_USE_CALLBACKS
