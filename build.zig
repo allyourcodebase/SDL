@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) !void {
     const upstream = b.dependency("sdl", .{});
     const target = b.standardTargetOptions(.{});
     // https://github.com/allyourcodebase/SDL/issues/42
-    const optimize: ?std.builtin.OptimizeMode = b.standardOptimizeOption(.{});
+    const optimize = b.standardOptimizeOption(.{});
 
     const default_target_config = b.option(
         bool,
@@ -82,7 +82,7 @@ pub fn build(b: *std.Build) !void {
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
-    var sdl_so_version = comptime std.SemanticVersion.parse(build_zon.dependencies.sdl.upstream_version) catch unreachable;
+    var sdl_so_version = comptime std.SemanticVersion.parse(build_zon.dependencies.sdl.version) catch unreachable;
     assert(sdl_so_version.major == 3);
     sdl_so_version.major = 0;
 
@@ -140,7 +140,7 @@ pub fn build(b: *std.Build) !void {
             // safe added.
             // https://wiki.libsdl.org/SDL3/SDL_ASSERT_LEVEL
             .SDL_DEFAULT_ASSERT_LEVEL_CONFIGURED = true,
-            .SDL_DEFAULT_ASSERT_LEVEL = @as(u2, switch (optimize orelse std.builtin.OptimizeMode.Debug) {
+            .SDL_DEFAULT_ASSERT_LEVEL = @as(u2, switch (optimize) {
                 .Debug, .ReleaseSafe => 2,
                 .ReleaseSmall, .ReleaseFast => 1,
             }),
@@ -168,7 +168,7 @@ pub fn build(b: *std.Build) !void {
     const translator: Translator = .init(b, translate_c, .{
         .c_source_file = b.path("src/sdl.h"),
         .target = target,
-        .optimize = optimize orelse std.builtin.OptimizeMode.Debug,
+        .optimize = optimize,
     });
     translator.defineCMacro("USING_GENERATED_CONFIG_H", "1");
     translator.defineCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
@@ -223,12 +223,7 @@ pub fn lazyDependency(
     // If we're using a system integration, return null as no work needs to be done. SDL will
     // `dlopen` the library, if available, at runtime so we don't need to link it here.
     if (step.owner.systemIntegrationOption(name, .{})) return null;
-    if (@hasDecl(std.Build, "dependencyStep")) {
-        return step.owner.dependencyStep(step, name, args);
-    } else {
-        // https://github.com/allyourcodebase/SDL/issues/44
-        return step.owner.lazyDependency(name, .{});
-    }
+    return step.owner.dependencyStep(step, name, args);
 }
 
 /// Adds an include path via `lazyDependency`, unless provided via `-fsys`.

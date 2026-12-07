@@ -6,8 +6,8 @@
     .dependencies = .{
         .sdl = .{
             .url = "https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.22.tar.gz",
-            .hash = "N-V-__8AAIq1-QLLhsCYdRs17M-rIDjMhn4_QfAlQWDnaLJq",
-            .upstream_version = "3.4.22", // https://github.com/allyourcodebase/SDL/issues/44
+            .version = "3.4.22",
+            .hash = "sdl-3.4.22-__8AAIq1-QLLhsCYdRs17M-rIDjMhn4_QfAlQWDnaLJq",
         },
         .translate_c = .{
             .url = "git+https://codeberg.org/ziglang/translate-c#414fdcfcd2a6d10746c90b21bf7f9793af978552",
@@ -15,95 +15,106 @@
         },
         // Linux dependencies
         .dbus = .{
-            .upstream_version = "1.16.2",
             .url = "https://gitlab.freedesktop.org/dbus/dbus/-/archive/dbus-1.16.2/dbus-dbus-1.16.2.tar.gz",
-            .hash = "N-V-__8AALxqaQCXLK7KmtlbRHzj5quTSajWtJZ86Qy7aBxj",
+            .version = "1.16.2",
+            .hash = "dbus-1.16.2-__8AALxqaQCXLK7KmtlbRHzj5quTSajWtJZ86Qy7aBxj",
             .lazy = true,
         },
         .x11 = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libx11/-/archive/libX11-1.8.13/libx11-libX11-1.8.13.tar.gz",
-            .hash = "N-V-__8AANL5xACqderCBKpnIFKe282dZAikvyc--kNSKWgd",
+            .version = "1.8.13",
+            .hash = "x11-1.8.13-__8AANL5xACqderCBKpnIFKe282dZAikvyc--kNSKWgd",
             .lazy = true,
         },
         .wayland = .{
-            .upstream_version = "1.26.0",
             .url = "git+https://gitlab.freedesktop.org/wayland/wayland?ref=1.26.0#87cc8a8728a923fc57938faa81ba0e74f34ecdc7",
-            .hash = "N-V-__8AAA46JQABKU7sa-6xGUAN44uFsYSUS_w79UVuu7qo",
+            .version = "1.26.0",
+            .hash = "wayland-1.26.0-__8AAA46JQABKU7sa-6xGUAN44uFsYSUS_w79UVuu7qo",
             .lazy = true,
         },
         .xkbcommon = .{
-            .upstream_version = "1.13.2",
             .url = "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.2.tar.gz",
-            .hash = "N-V-__8AAGh7bAAD9LH6Hh6HB6br9SDZmRBbRu-_1NNpQ4GL",
+            .version = "1.13.2",
+            .hash = "xkbcommon-1.13.2-__8AAGh7bAAD9LH6Hh6HB6br9SDZmRBbRu-_1NNpQ4GL",
             .lazy = true,
         },
         .xorgproto = .{
             .url = "https://gitlab.freedesktop.org/xorg/proto/xorgproto/-/archive/xorgproto-2025.1/xorgproto-xorgproto-2025.1.tar.gz",
-            .hash = "N-V-__8AAG86ZgA2-SHGTO4n81-Sj8LNvSASCKZ91wOWZ7Sg",
+            .version = "2025.1.0",
+            .hash = "xorgproto-2025.1.0-__8AAG86ZgA2-SHGTO4n81-Sj8LNvSASCKZ91wOWZ7Sg",
             .lazy = true,
         },
         .xext = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxext/-/archive/libXext-1.3.7/libxext-libXext-1.3.7.tar.gz",
-            .hash = "N-V-__8AAHTdBwAEWsgYzKEVP-WmGT0wYKIJjBtqH1No6y73",
+            .version = "1.3.7",
+            .hash = "xext-1.3.7-__8AAHTdBwAEWsgYzKEVP-WmGT0wYKIJjBtqH1No6y73",
             .lazy = true,
         },
         .xcb = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxcb/-/archive/libxcb-1.17.0/libxcb-libxcb-1.17.0.tar.gz",
-            .hash = "N-V-__8AAPZxCQD7JyQLx0_D9J9dnkSoP7iziBVxreTgUqlj",
+            .version = "1.17.0",
+            .hash = "xcb-1.17.0-__8AAPZxCQD7JyQLx0_D9J9dnkSoP7iziBVxreTgUqlj",
             .lazy = true,
         },
         .ibus = .{
             .url = "https://github.com/ibus/ibus/releases/download/1.5.34/ibus-1.5.34.tar.gz",
-            .hash = "N-V-__8AANTkvAHAAXsApyhePM0ufoLcIQxEGXVB6Q7n7grW",
+            .version = "1.5.34",
+            .hash = "ibus-1.5.34-__8AANTkvAHAAXsApyhePM0ufoLcIQxEGXVB6Q7n7grW",
             .lazy = true,
         },
         .usb = .{
             .url = "https://github.com/libusb/libusb/archive/refs/tags/v1.0.30.zip",
-            .hash = "N-V-__8AAP6YHABRm4muBuwd_qlKgvsenaOLg962zfsjQr8B",
+            .version = "1.0.30",
+            .hash = "usb-1.0.30-__8AAP6YHABRm4muBuwd_qlKgvsenaOLg962zfsjQr8B",
             .lazy = true,
         },
         .xcursor = .{
-            .upstream_version = "1.2.3",
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxcursor/-/archive/libXcursor-1.2.3/libxcursor-libXcursor-1.2.3.tar.gz",
-            .hash = "N-V-__8AAKtlAgAAqwksheZkCSajEEPpi2XivNet-_3hZyz2",
+            .version = "1.2.3",
+            .hash = "xcursor-1.2.3-__8AAKtlAgAAqwksheZkCSajEEPpi2XivNet-_3hZyz2",
             .lazy = true,
         },
         .xi = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxi/-/archive/libXi-1.8.3/libxi-libXi-1.8.3.tar.gz",
-            .hash = "N-V-__8AAPR0DQAuD3_ZopKbezyogf0SLNe6GiYF3RlaaNrh",
+            .version = "1.8.3",
+            .hash = "xi-1.8.3-__8AAPR0DQAuD3_ZopKbezyogf0SLNe6GiYF3RlaaNrh",
             .lazy = true,
         },
         .xfixes = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxfixes/-/archive/libXfixes-6.0.2/libxfixes-libXfixes-6.0.2.tar.gz",
-            .hash = "N-V-__8AAFIgAQCJSug37AGy4zypGtiDtUR9wtQa8U74Nm0a",
+            .version = "6.0.2",
+            .hash = "xfixes-6.0.2-__8AAFIgAQCJSug37AGy4zypGtiDtUR9wtQa8U74Nm0a",
             .lazy = true,
         },
         .xrandr = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxrandr/-/archive/libXrandr-1.5.5/libxrandr-libXrandr-1.5.5.tar.gz",
-            .hash = "N-V-__8AAGlRAgBdkf1F-Y410qIz6cV4C62ZAUk_SGeUVriw",
+            .version = "1.5.5",
+            .hash = "xrandr-1.5.5-__8AAGlRAgBdkf1F-Y410qIz6cV4C62ZAUk_SGeUVriw",
             .lazy = true,
         },
         .xrender = .{
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxrender/-/archive/libXrender-0.9.12/libxrender-libXrender-0.9.12.tar.gz",
-            .hash = "N-V-__8AANorBADbt-RlITZJofNvQWTiaQlv7r7lWYtxAqGx",
+            .version = "0.9.12",
+            .hash = "xrender-0.9.12-__8AANorBADbt-RlITZJofNvQWTiaQlv7r7lWYtxAqGx",
             .lazy = true,
         },
         .decor = .{
             .url = "https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.5/libdecor-0.2.5.tar.gz",
-            .hash = "N-V-__8AADG6BADZ6vLbOD3OrWhDYa5jrubmgY-ljspuv-4R",
+            .version = "0.2.5",
+            .hash = "decor-0.2.5-__8AADG6BADZ6vLbOD3OrWhDYa5jrubmgY-ljspuv-4R",
             .lazy = true,
-            .upstream_version = "0.2.5",
         },
         .pipewire = .{
             .url = "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.8/pipewire-1.6.8.tar.gz",
-            .hash = "N-V-__8AAEBm3gCliUlb1HgAJA-3XvTWKC2YfRa5hJMiaEld",
-            .lazy = true,
-            .upstream_version = "1.6.8",
+            .version = "1.6.8",
             .api_version = "0.3", // From `meson.build`, does not directly track `version`!
+            .hash = "pipewire-1.6.8-__8AAEBm3gCliUlb1HgAJA-3XvTWKC2YfRa5hJMiaEld",
+            .lazy = true,
         },
         .jack = .{
             .url = "https://github.com/jackaudio/jack2/archive/refs/tags/jack2-control-api-relicense-nedko.tar.gz",
-            .hash = "N-V-__8AANOERwAn9QBxYJf43h9P3jq2HYTPvXlZRCHPEmrj",
+            .version = "1.9.22",
+            .hash = "jack-1.9.22-__8AANOERwAn9QBxYJf43h9P3jq2HYTPvXlZRCHPEmrj",
             .lazy = true,
         },
         .pulseaudio = .{
@@ -114,46 +125,51 @@
             //
             // Upstream: https://gitlab.freedesktop.org/pulseaudio/pulseaudio/
             .url = "https://github.com/Games-by-Mason/pulseaudio/archive/refs/tags/v16.2.tar.gz",
-            .hash = "N-V-__8AADiK2wBbQBbppKI9s1sR8vTGLV1mhn44OEYxyPD4",
-            .upstream_version = "16.2.0",
+            .version = "16.2.0",
             .api_version = "12", // From `meson.build`, does not directly track version!
             .protocol_version = "35", // From `meson.build`, does not directly track version!
+            .hash = "pulseaudio-16.2.0-__8AADiK2wBbQBbppKI9s1sR8vTGLV1mhn44OEYxyPD4",
             .lazy = true,
         },
         .pulseaudio_windows = .{
             // This is a duplicate of `pulseaudio`, but with a different hash due to a Zig bug that
             // results in a different hash on Windows than Linux.
             .url = "https://github.com/Games-by-Mason/pulseaudio/archive/refs/tags/v16.2.tar.gz",
-            .hash = "N-V-__8AAH-J2wA1QFgeIKK0hLveAjq3mNnOJb96xak4HFqx",
+            .version = "16.2.0",
+            .hash = "pulseaudio_windows-16.2.0-__8AADiK2wBbQBbppKI9s1sR8vTGLV1mhn44OEYxyPD4",
             .lazy = true,
         },
         .xscrnsaver = .{
             // This dependency must be kept in sync with `xscrnsaver_windows` for similar reasons explained in the `pulseaudio` dependency.
             .url = "https://gitlab.freedesktop.org/xorg/lib/libxscrnsaver/-/archive/libXScrnSaver-1.2.5/libxscrnsaver-libXScrnSaver-1.2.5.tar.gz",
-            .hash = "N-V-__8AAMXRAADYeHz48Y1IuZUzOOqRvOO7f0wrdeNkWcBF",
+            .version = "1.2.5",
+            .hash = "xscrnsaver-1.2.5-__8AAMXRAADYeHz48Y1IuZUzOOqRvOO7f0wrdeNkWcBF",
             .lazy = true,
         },
         .alsa = .{
             .url = "https://github.com/alsa-project/alsa-lib/archive/refs/tags/v1.2.16.1.tar.gz",
-            .hash = "N-V-__8AACQ2RADoahGXBHOr7fJYspVVN8sMHwQn2C-kzECe",
+            .version = "1.2.16-1", // XXX: ...
+            .hash = "alsa-1.2.16-1-__8AACQ2RADoahGXBHOr7fJYspVVN8sMHwQn2C-kzECe",
             .lazy = true,
         },
         .sndio = .{
             .url = "https://sndio.org/sndio-1.10.0.tar.gz",
-            .hash = "N-V-__8AAKA0CgB5SuKmufbOKBnZsjDFZuUTNO70MHQEf1p8",
+            .version = "1.10.0",
+            .hash = "sndio-1.10.0-__8AAKA0CgB5SuKmufbOKBnZsjDFZuUTNO70MHQEf1p8",
             .lazy = true,
         },
         .fribidi = .{
-            .upstream_version = "1.0.16",
+            .version = "1.0.16",
             .interface_version = 4,
             .unicode_version = "16.0.0",
             .url = "https://github.com/fribidi/fribidi/archive/refs/tags/v1.0.16.tar.gz",
-            .hash = "N-V-__8AABbxDAFJr4_dchs33gEqLRpBMP2oUBTuIueW9u_h",
+            .hash = "fribidi-1.0.16-__8AABbxDAFJr4_dchs33gEqLRpBMP2oUBTuIueW9u_h",
             .lazy = true,
         },
         .thai = .{
             .url = "https://github.com/tlwg/libthai/archive/refs/tags/v0.1.30.tar.gz",
-            .hash = "N-V-__8AAAqMIgArahV5mT0LGKWmDhZC9QtlMIZlaT9yp_lP",
+            .version = "0.1.30",
+            .hash = "thai-0.1.30-__8AAAqMIgArahV5mT0LGKWmDhZC9QtlMIZlaT9yp_lP",
             .lazy = true,
         },
     },
