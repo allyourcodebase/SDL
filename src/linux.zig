@@ -11,12 +11,6 @@ pub fn build(
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
 ) void {
-    // Workaround for cross compilation, see comment in `build.zig.zon`
-    const pulseaudio_name = switch (@import("builtin").os.tag) {
-        .windows => "pulseaudio_windows",
-        else => "pulseaudio",
-    };
-
     const upstream = b.dependency("sdl", .{});
 
     // Provide the platform specific dependency include paths
@@ -373,7 +367,7 @@ pub fn build(
         // Provide the pulseaudio headers
         {
             @setEvalBranchQuota(2000);
-            if (root.lazyDependency(&lib.step, pulseaudio_name, .{})) |pulseaudio| {
+            if (root.lazyDependency(&lib.step, "pulseaudio", .{})) |pulseaudio| {
                 lib.root_module.addIncludePath(pulseaudio.path("src"));
                 const version_string = build_zon.dependencies.pulseaudio.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
@@ -487,7 +481,7 @@ pub fn build(
         root.addDepIncludePath(lib, "xrandr", "include", .{});
         root.addDepIncludePath(lib, "xrender", "include", .{});
         root.addDepIncludePath(lib, "xscrnsaver", "include", .{});
-        root.addDepIncludePath(lib, "jack", "common", .{});
+        root.addDepIncludePath(lib, "jack2", "common", .{});
         root.addDepIncludePath(lib, "sndio", "libsndio", .{});
         lib.root_module.addIncludePath(b.path("deps/wayland/protocols"));
         root.addDepIncludePath(lib, "decor", "src", .{});

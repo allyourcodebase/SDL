@@ -111,7 +111,8 @@ All targets support cross compilation, although some targets are owned by compan
 us provide you with their SDKs because they're under a strange illusion that this will net them more
 money somehow. In those cases, instructions are provided on how to obtain the SDK yourself.
 
-- [x] Linux (includes Steam Deck)
+- [x] Linux
+  - Including Steam Deck, dependencies track latest Steam Linux Runtime.
 - [x] Windows
 - [x] macOS
   - You can get the SDK with `xcrun --sdk macosx --show-sdk-path` on a mac
