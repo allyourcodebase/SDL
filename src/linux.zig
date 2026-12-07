@@ -102,21 +102,17 @@ pub fn build(
             }
         }
 
-        // Provide the IBus headers
-        {
-            // The headers are here
-            root.addDepIncludePath(lib, "ibus", "src", .{});
-
+        // Provide the glib headers
+        if (root.lazyDependency(&lib.step, "glib", .{})) |glib| {
             // They depend on the GLib headers, which require some configuration
-            lib.root_module.addIncludePath(b.path("deps/glib/upstream/include"));
-            lib.root_module.addIncludePath(b.path("deps/glib/upstream/include/glib"));
-            lib.root_module.addIncludePath(b.path("deps/glib/upstream/include/gmodule"));
-            lib.root_module.addIncludePath(b.path("deps/glib/cached/include"));
-            lib.root_module.addIncludePath(b.path("deps/glib/cached/include/glib"));
-            lib.root_module.addIncludePath(b.path("deps/glib/cached/include/gmodule"));
+            lib.root_module.addIncludePath(glib.path(""));
+            lib.root_module.addIncludePath(glib.path("gio"));
+            lib.root_module.addIncludePath(glib.path("glib"));
+            lib.root_module.addIncludePath(glib.path("gmodule"));
+            lib.root_module.addIncludePath(b.path("deps/glib/include"));
 
             const glib_config = b.addConfigHeader(.{
-                .style = .{ .cmake = b.path("deps/glib/glibconfig.h.in") },
+                .style = .{ .meson = glib.path("glib/glibconfig.h.in") },
                 .include_path = "glibconfig.h",
             }, .{});
             _ = generated.addCopyFile(glib_config.getOutputFile(), glib_config.include_path);
@@ -124,7 +120,7 @@ pub fn build(
             // Configure glib
             {
                 // Defines
-                const version_string = @import("../deps/glib/info.zon").version;
+                const version_string = build_zon.dependencies.glib.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
                 glib_config.addValues(.{
                     .GLIB_HAVE_ALLOCA_H = 1,
@@ -158,6 +154,14 @@ pub fn build(
                     .g_msg_oob = "1",
                     .g_msg_peek = "2",
                     .g_msg_dontroute = "4",
+                    // We depend on glib through libibus which links dynamically with it.
+                    .GLIB_STATIC_COMPILATION = 0,
+                    .GOBJECT_STATIC_COMPILATION = 0,
+                    .GIO_STATIC_COMPILATION = 0,
+                    .GMODULE_STATIC_COMPILATION = 0,
+                    .GI_STATIC_COMPILATION = 0,
+                    .G_INTL_STATIC_COMPILATION = 0,
+                    .FFI_STATIC_BUILD = 0,
                 });
 
                 // Integer sizes
@@ -274,7 +278,7 @@ pub fn build(
             }
 
             const version_h = b.addConfigHeader(.{
-                .style = .{ .autoconf_file = b.path("deps/glib/upstream/include/glib/gversionmacros.h.in"), },
+                .style = .{ .autoconf_file = b.path("deps/glib/gversionmacros.h.in"), },
                 .include_path = "glib/gversionmacros.h",
             }, .{
                 .GLIB_VERSIONS = @embedFile("../deps/glib/glib_versions.h"),
@@ -316,8 +320,8 @@ pub fn build(
         }
 
         // Provide the liburing headers
-        {
-            lib.root_module.addIncludePath(b.path("deps/liburing/include"));
+        if (root.lazyDependency(&lib.step, "uring", .{})) |uring| {
+            lib.root_module.addIncludePath(uring.path("src/include"));
             const compat_h = b.addConfigHeader(.{
                 .style = .{ .autoconf_header = b.path("deps/liburing/compat.h.in") },
                 .include_path = "liburing/compat.h",
@@ -325,7 +329,6 @@ pub fn build(
                 // Recent kernels should always have these features, so they're hard coded to `1`
                 // for now, but this can be made more flexible in the future if needed.
                 .HAS_KERNEL_RWF_T = 1,
-                .HAS_KERNEL_TIMESPEC = 1,
                 .HAS_OPENAT_2 = 1,
                 .HAS_SYS_STAT = 1,
                 .HAS_FUTEX_WAITV = 1,
@@ -411,9 +414,8 @@ pub fn build(
 
         // Provide the Direct Rendering Manager headers
         {
-            lib.root_module.addIncludePath(b.path("deps/drm/include"));
-            lib.root_module.addIncludePath(b.path("deps/drm/include/drm"));
-            lib.root_module.addIncludePath(b.path("deps/mesa/include/gbm"));
+            root.addDepIncludePath(lib, "drm", "", .{});
+            root.addDepIncludePath(lib, "drm", "include/drm", .{});
         }
 
         // Provide the Alsa headers
@@ -471,6 +473,11 @@ pub fn build(
             lib.root_module.addIncludePath(fribidi.path("lib"));
         }
 
+        // Provide the libudev headers
+        if (root.lazyDependency(&lib.step, "systemd", .{})) |systemd| {
+            lib.root_module.addIncludePath(systemd.path("src/libudev"));
+        }
+
         // Provide upstream headers that don't require any special handling
         root.addDepIncludePath(lib, "xkbcommon", "include", .{});
         root.addDepIncludePath(lib, "xorgproto", "include", .{});
@@ -483,14 +490,15 @@ pub fn build(
         root.addDepIncludePath(lib, "xscrnsaver", "include", .{});
         root.addDepIncludePath(lib, "jack2", "common", .{});
         root.addDepIncludePath(lib, "sndio", "libsndio", .{});
-        lib.root_module.addIncludePath(b.path("deps/wayland/protocols"));
         root.addDepIncludePath(lib, "decor", "src", .{});
-        lib.root_module.addIncludePath(b.path("deps/mesa/include"));
+        root.addDepIncludePath(lib, "mesa", "include", .{});
+        root.addDepIncludePath(lib, "mesa", "src/gbm/main", .{});
         root.addDepIncludePath(lib, "thai", "include", .{});
+        root.addDepIncludePath(lib, "ibus", "src", .{});
 
         // Provide vendored headers that don't require any special handling
+        lib.root_module.addIncludePath(b.path("deps/wayland/protocols"));
         lib.root_module.addIncludePath(b.path("deps/xcb/include"));
-        lib.root_module.addIncludePath(b.path("deps/udev/include"));
     }
 
     // Add the platform specific SDL sources

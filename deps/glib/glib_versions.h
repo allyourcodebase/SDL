@@ -376,12 +376,3 @@
 * Since: 2.84
 */
 #define GLIB_VERSION_2_84       (G_ENCODE_VERSION (2, 84))
-/**
-* GLIB_VERSION_2_86:
-*
-* A macro that evaluates to the 2.86 version of GLib, in a format
-* that can be used by the C pre-processor.
-*
-* Since: 2.86
-*/
-#define GLIB_VERSION_2_86       (G_ENCODE_VERSION (2, 86))
