@@ -30,15 +30,15 @@
 //! depending on OpenGL ES1, if you need it I recommend calling Translate C yourself and providing
 //! `GLES/gl.h` yourself.
 //!
-//! `SDL3/SDL_main.h` is not provided since its functionality is only usable from C/C++, and the
-//! goal of this file is to generate a Zig module.
-//!
 //! If you find that any other headers are missing, file an issue. They should either be added, or
 //! the reason for their absence should be documented here. Note that headers not included directly
 //! by `SDL.h` may be included transitively.
 
 // Include the main SDL header, this header provides most other SDL headers.
 #include <SDL3/SDL.h>
+
+// Include the SDL revision header, this header defines the SDL_REVISION macro.
+#include <SDL3/SDL_revision.h>
 
 // This is not pulling in the full Vulkan API to every build. It's just pulling in a few functions
 // that can be called to load the API and integrate with SDL.
@@ -51,3 +51,6 @@
 #include <SDL3/SDL_opengl.h>
 #include <SDL3/SDL_egl.h>
 #include <SDL3/SDL_opengles2.h>
+
+// We always provide SDL_main.h, but it's only used if the user defines SDL_MAIN_USE_CALLBACKS.
+#include <SDL3/SDL_main.h>

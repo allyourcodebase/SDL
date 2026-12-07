@@ -13,6 +13,9 @@ pub fn build(
 
     const upstream = b.dependency("sdl", .{});
 
+    // https://github.com/allyourcodebase/SDL/issues/55
+    lib.root_module.sanitize_c = .off;
+
     // The iOS SDK is not bundled with Zig, so its headers and frameworks have to be passed in.
     const SystemPaths = root.SystemPaths;
     const framework_path = SystemPaths.printMissingSystemPathOption(paths.framework, "framework_path", "iOS");

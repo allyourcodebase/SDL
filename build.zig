@@ -52,23 +52,47 @@ pub fn build(b: *std.Build) !void {
         ,
     ) orelse .static;
 
-// Upstream doesn't support building SDL as a shared library for Emscripten
+    // Upstream doesn't support building SDL as a shared library for Emscripten
     if (target.result.os.tag == .emscripten and linkage == .dynamic) {
         std.log.err("'-Dlinkage=dynamic' is not supported when building SDL for Emscripten", .{});
         std.process.exit(1);
     }
-    
+
     const system_paths: SystemPaths = .{
-        .include = b.option(std.Build.LazyPath, "include_path", "SDK include dir, e.g. $(xcrun --sdk iphoneos --show-sdk-path)/usr/include or <ndk sysroot>/usr/include"),
-        .framework = b.option(std.Build.LazyPath, "framework_path", "SDK framework dir, e.g. $(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks"),
-        .library = b.option(std.Build.LazyPath, "library_path", "SDK library dir, e.g. $(xcrun --sdk iphoneos --show-sdk-path)/usr/lib"),
+        .include = b.option(
+            std.Build.LazyPath,
+            "include_path",
+            "SDK include dir, e.g. $(xcrun --sdk iphoneos --show-sdk-path)/usr/include or <ndk sysroot>/usr/include",
+        ),
+        .framework = b.option(
+            std.Build.LazyPath,
+            "framework_path",
+            "SDK framework dir, e.g. $(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks",
+        ),
+        .library = b.option(
+            std.Build.LazyPath,
+            "library_path",
+            "SDK library dir, e.g. $(xcrun --sdk iphoneos --show-sdk-path)/usr/lib",
+        ),
     };
+
+    const sdl_main_use_callbacks = b.option(
+        bool,
+        "SDL_MAIN_USE_CALLBACKS",
+        "Use SDL's callack interface. Defaults to false.",
+    ) orelse false;
+    const sdl_main_macro_name = if (sdl_main_use_callbacks)
+        "SDL_MAIN_USE_CALLBACKS"
+    else
+        "SDL_MAIN_NOIMPL";
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
     var sdl_so_version = comptime std.SemanticVersion.parse(build_zon.dependencies.sdl.upstream_version) catch unreachable;
     assert(sdl_so_version.major == 3);
     sdl_so_version.major = 0;
+
+    const sdl_vendor_info = std.fmt.comptimePrint("\"{s} {s}\"", .{ "https://github.com/allyourcodebase/SDL", build_zon.version });
 
     // Create the library
     const lib = b.addLibrary(.{
@@ -88,10 +112,8 @@ pub fn build(b: *std.Build) !void {
         },
         .static => lib.root_module.addCMacro("SDL_STATIC_LIB", "1"),
     }
-    lib.root_module.addCMacro("SDL_VENDOR_INFO", std.fmt.comptimePrint("\"{s} {s}\"", .{
-        "https://github.com/allyourcodebase/SDL",
-        build_zon.version,
-    }));
+    lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
+    lib.root_module.addCMacro(sdl_main_macro_name, "1");
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -164,19 +186,18 @@ pub fn build(b: *std.Build) !void {
         .optimize = optimize orelse std.builtin.OptimizeMode.Debug,
     });
     translate_c.defineCMacro("USING_GENERATED_CONFIG_H", "1");
+    translate_c.defineCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
+    translate_c.defineCMacro(sdl_main_macro_name, "1");
     translate_c.addIncludePath(upstream.path("include"));
     translate_c.addIncludePath(upstream.path("src/video/khronos"));
-    if (target.result.os.tag == .emscripten) {
-        // The SDL headers include libc headers, which Zig doesn't bundle for Emscripten
-        if (system_paths.include) |include_path| translate_c.addSystemIncludePath(include_path);
-    }
+    if (system_paths.include) |p| translate_c.addSystemIncludePath(p);
+    if (system_paths.framework) |p| translate_c.addSystemFrameworkPath(p);
     const module = translate_c.addModule("sdl3");
     if (system_paths.include) |p| module.addSystemIncludePath(p);
     if (system_paths.framework) |p| module.addSystemFrameworkPath(p);
     if (system_paths.library) |p| module.addLibraryPath(p);
     module.linkLibrary(lib);
 
-    // Add the example
     const build_example_step = b.step("example", "Build the example app");
     const run_step = b.step("run-example", "Run the example app");
     if (target.result.os.tag == .emscripten) {
@@ -213,7 +234,10 @@ pub fn build(b: *std.Build) !void {
         const example = b.addExecutable(.{
             .name = "example",
             .root_module = b.createModule(.{
-                .root_source_file = b.path("src/example.zig"),
+                .root_source_file = if (sdl_main_use_callbacks)
+                    b.path("src/example_main_callbacks.zig")
+                else
+                    b.path("src/example.zig"),
                 .target = target,
                 .optimize = optimize,
             }),
