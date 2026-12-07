@@ -3,9 +3,11 @@ const sdl = @import("sdl3");
 
 const Io = std.Io;
 
-pub fn main() void {
-    var threaded_io: Io.Threaded = .init_single_threaded;
-    const io = threaded_io.io();
+pub fn main(init: std.process.Init) void {
+    const io = init.io;
+
+    std.log.info("SDL_MAIN_USE_CALLBACKS = false", .{});
+    comptime std.debug.assert(!@hasDecl(sdl, "SDL_MAIN_USE_CALLBACKS"));
 
     // Initialize SDL
     if (!sdl.SDL_Init(sdl.SDL_INIT_VIDEO)) {
@@ -13,7 +15,7 @@ pub fn main() void {
     }
     defer sdl.SDL_Quit();
 
-    std.debug.print("video driver: {s}\n", .{sdl.SDL_GetCurrentVideoDriver() orelse @as([*c]const u8, "null")});
+    std.log.info("video driver: {s}\n", .{sdl.SDL_GetCurrentVideoDriver() orelse @as([*c]const u8, "null")});
 
     // Create a window and renderer
     var window: ?*sdl.SDL_Window = null;

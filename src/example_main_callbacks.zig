@@ -12,12 +12,15 @@ export fn SDL_AppInit(appstate: ?*?*anyopaque, argc: c_int, argv: [*c][*c]u8) sd
     _ = argc;
     _ = argv;
 
+    std.log.info("SDL_MAIN_USE_CALLBACKS = true", .{});
+    comptime std.debug.assert(@hasDecl(sdl, "SDL_MAIN_USE_CALLBACKS"));
+
     // Initialize SDL
     if (!sdl.SDL_Init(sdl.SDL_INIT_VIDEO)) {
         std.debug.panic("{s}", .{sdl.SDL_GetError()});
     }
 
-    std.debug.print("video driver: {s}\n", .{sdl.SDL_GetCurrentVideoDriver() orelse @as([*c]const u8, "null")});
+    std.log.info("video driver: {s}\n", .{sdl.SDL_GetCurrentVideoDriver() orelse @as([*c]const u8, "null")});
 
     // Create a window and renderer
     if (!sdl.SDL_CreateWindowAndRenderer(

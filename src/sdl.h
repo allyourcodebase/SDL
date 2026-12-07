@@ -30,9 +30,6 @@
 //! depending on OpenGL ES1, if you need it I recommend calling Translate C yourself and providing
 //! `GLES/gl.h` yourself.
 //!
-//! `SDL3/SDL_main.h` is not provided since its functionality is only usable from C/C++, and the
-//! goal of this file is to generate a Zig module.
-//!
 //! If you find that any other headers are missing, file an issue. They should either be added, or
 //! the reason for their absence should be documented here. Note that headers not included directly
 //! by `SDL.h` may be included transitively.
@@ -54,3 +51,6 @@
 #include <SDL3/SDL_opengl.h>
 #include <SDL3/SDL_egl.h>
 #include <SDL3/SDL_opengles2.h>
+
+// We always provide SDL_main.h, but it's only used if the user defines SDL_MAIN_USE_CALLBACKS.
+#include <SDL3/SDL_main.h>
