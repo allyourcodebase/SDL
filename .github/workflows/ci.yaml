@@ -50,8 +50,7 @@ jobs:
 
       - name: Build for macOS
         if: runner.os == 'macOS'
-        # We don't support cross compiling for macOS, so don't set a target just build
-        # the native target
+        # We don't supply the macOS SDK, so just build for the native target
         run: |
           zig build example --summary all
           zig build example --summary all -DSDL_MAIN_USE_CALLBACKS
@@ -61,5 +60,5 @@ jobs:
         # The iOS SDK is not bundled with Zig, so point the build at Xcode's iPhoneOS SDK.
         run: |
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dframework_path="$SDK/System/Library/Frameworks" --summary all
-          zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dframework_path="$SDK/System/Library/Frameworks" --summary all -DSDL_MAIN_USE_CALLBACKS
+          zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dlibrary_path="$SDK/usr/lib" -Dframework_path="$SDK/System/Library/Frameworks" --summary all
+          zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dlibrary_path="$SDK/usr/lib" -Dframework_path="$SDK/System/Library/Frameworks" --summary all -DSDL_MAIN_USE_CALLBACKS
