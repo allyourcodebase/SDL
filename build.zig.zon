@@ -1,13 +1,17 @@
 .{
     .name = .sdl,
     .fingerprint = 0xec638ccbd103848b,
-    .version = "1.1.2+3.4.22",
-    .minimum_zig_version = "0.16.0",
+    .version = "1.2.0-dev+3.4.22",
+    .minimum_zig_version = "0.18.0-dev.1612+65d12cada",
     .dependencies = .{
         .sdl = .{
             .url = "https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.22.tar.gz",
             .hash = "N-V-__8AAIq1-QLLhsCYdRs17M-rIDjMhn4_QfAlQWDnaLJq",
             .upstream_version = "3.4.22", // https://github.com/allyourcodebase/SDL/issues/44
+        },
+        .translate_c = .{
+            .url = "git+https://codeberg.org/ziglang/translate-c#414fdcfcd2a6d10746c90b21bf7f9793af978552",
+            .hash = "translate_c-3.0.0-dev.2-Q_BUWmloBwDPwmvGAVW5q5cR7wtEQL4HFVKWpSJQyejR",
         },
         // Linux dependencies
         .dbus = .{
