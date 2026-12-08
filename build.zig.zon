@@ -1,7 +1,7 @@
 .{
     .name = .sdl,
     .fingerprint = 0xec638ccbd103848b,
-    .version = "1.2.0-dev+3.4.22",
+    .version = "1.2.0+3.4.22",
     .minimum_zig_version = "0.18.0-dev.1612+65d12cada",
     .dependencies = .{
         .sdl = .{
