@@ -15,8 +15,8 @@
             },
         },
         .translate_c = .{
-            .url = "git+https://codeberg.org/ziglang/translate-c#414fdcfcd2a6d10746c90b21bf7f9793af978552",
-            .hash = "translate_c-3.0.0-dev.2-Q_BUWmloBwDPwmvGAVW5q5cR7wtEQL4HFVKWpSJQyejR",
+            .url = "git+https://codeberg.org/ziglang/translate-c#d444f703895443e9bbec65c545f2289e830977a0",
+            .hash = "translate_c-3.0.0-dev.2-Q_BUWkdrBwAMoIVpEwrqmWDlBX_CWmskzbid-zCadmuA",
         },
         // Linux headers; versions track the latest Steam Linux Runtime except where otherwise
         // noted. The latest SLR at the time of writing is:
@@ -140,7 +140,7 @@
                 "egl/wayland-egl-core.h",
                 "egl/wayland-egl.h",
                 "COPYING",
-            }
+            },
         },
         .xkbcommon = .{
             .url = "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.7.0.tar.gz",
@@ -504,7 +504,7 @@
                 "lib/joining-types.h",
                 "lib/run.h",
                 "COPYING",
-            }
+            },
         },
         .thai = .{
             .url = "https://github.com/tlwg/libthai/archive/refs/tags/v0.1.29.tar.gz",

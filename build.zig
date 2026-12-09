@@ -177,15 +177,10 @@ pub fn build(b: *std.Build) !void {
     translator.addIncludePath(upstream.path("src/video/khronos"));
     if (system_paths.include) |p| translator.addSystemIncludePath(p);
     if (system_paths.framework) |p| translator.addSystemFrameworkPath(p);
-    const module = translator.mod;
+    const module = translator.addModule(b, "sdl3");
     if (system_paths.include) |p| module.addSystemIncludePath(p);
     if (system_paths.framework) |p| module.addSystemFrameworkPath(p);
     if (system_paths.library) |p| module.addLibraryPath(p);
-    b.package.modules.putNoClobber(
-        b.graph.arena,
-        b.graph.dupeString("sdl3"),
-        module,
-    ) catch @panic("OOM");
     module.linkLibrary(lib);
 
     // Add the example
