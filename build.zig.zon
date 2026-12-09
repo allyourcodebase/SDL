@@ -15,8 +15,8 @@
             },
         },
         .translate_c = .{
-            .url = "git+https://codeberg.org/ziglang/translate-c#d444f703895443e9bbec65c545f2289e830977a0",
-            .hash = "translate_c-3.0.0-dev.2-Q_BUWkdrBwAMoIVpEwrqmWDlBX_CWmskzbid-zCadmuA",
+            .url = "git+https://codeberg.org/ziglang/translate-c#e9216a564ae742dca76ed6f7baf453227e659149",
+            .hash = "translate_c-3.0.0-dev.3-Q_BUWkdrBwCevQ5wBUMR1DFgLOx4OUWA-qtxqqZYTB3B",
         },
         // Linux headers; versions track the latest Steam Linux Runtime except where otherwise
         // noted. The latest SLR at the time of writing is:
