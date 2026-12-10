@@ -4,13 +4,12 @@ const root = @import("../build.zig");
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    _: std.Build.ResolvedTarget,
+    _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
     paths: root.SystemPaths,
 ) void {
-    _ = target;
-
     const upstream = b.dependency("sdl", .{});
 
     // https://github.com/allyourcodebase/SDL/issues/55

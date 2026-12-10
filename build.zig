@@ -146,12 +146,12 @@ pub fn build(b: *std.Build) !void {
         // Configure the build for the target platform
         switch (target.result.os.tag) {
             .linux => if (target.result.abi.isAndroid())
-                android.build(b, target.result, lib, build_config_h, system_paths)
+                android.build(b, target, optimize, lib, build_config_h, system_paths)
             else
-                linux.build(b, target.result, lib, build_config_h),
-            .windows => windows.build(b, target.result, lib, build_config_h),
-            .macos => macos.build(b, target.result, lib, build_config_h, system_paths),
-            .ios => ios.build(b, target.result, lib, build_config_h, system_paths),
+                linux.build(b, target, optimize, lib, build_config_h),
+            .windows => windows.build(b, target, optimize, lib, build_config_h),
+            .macos => macos.build(b, target, optimize, lib, build_config_h, system_paths),
+            .ios => ios.build(b, target, optimize, lib, build_config_h, system_paths),
             else => @panic("target has no default config"),
         }
     }

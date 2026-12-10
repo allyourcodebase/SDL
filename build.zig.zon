@@ -2,7 +2,7 @@
     .name = .sdl,
     .fingerprint = 0xec638ccbd103848b,
     .version = "1.2.1-dev+3.4.22",
-    .minimum_zig_version = "0.18.0-dev.1612+65d12cada",
+    .minimum_zig_version = "0.18.0-dev.1746+fe2027061",
     .dependencies = .{
         .sdl = .{
             .url = "https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.22.tar.gz",
@@ -15,8 +15,14 @@
             },
         },
         .translate_c = .{
-            .url = "git+https://codeberg.org/ziglang/translate-c#e9216a564ae742dca76ed6f7baf453227e659149",
-            .hash = "translate_c-3.0.0-dev.3-Q_BUWkdrBwCevQ5wBUMR1DFgLOx4OUWA-qtxqqZYTB3B",
+            .url = "git+https://codeberg.org/ziglang/translate-c#5a430f45aab7827ee70e6b521973e10a5587e2dd",
+            .hash = "translate_c-3.0.0-dev.4-Q_BUWhNrBwAOLAJCrS9NcYuoWH5OOwXPrc-KSyC4uYEZ",
+        },
+        .rc = .{
+            .url = "git+https://codeberg.org/ziglang/rc#36f4cebf2d49595e722489438ccb319d8201e808",
+            .hash = "rc-0.1.0-rMftL7VEAABX0prQpNypGomO7bvCCyEafw_Ls9zEFj0P",
+            // https://codeberg.org/ziglang/zig/issues/37987
+            // .lazy = true,
         },
         // Linux headers; versions track the latest Steam Linux Runtime except where otherwise
         // noted. The latest SLR at the time of writing is:

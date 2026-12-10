@@ -2,17 +2,14 @@ const std = @import("std");
 const build_zon = @import("../build.zig.zon");
 const sources = @import("sdl.zon");
 const root = @import("../build.zig");
-const Subsystems = root.Subsystems;
-const AllDrivers = root.Drivers;
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    target: std.Build.ResolvedTarget,
+    optimize: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
 ) void {
-    _ = target;
-
     const upstream = b.dependency("sdl", .{});
 
     // Link with the platform specific system libraries
@@ -37,7 +34,15 @@ pub fn build(
     });
 
     if (lib.linkage == .dynamic) {
-        lib.root_module.addWin32ResourceFile(.{ .file = upstream.path("src/core/windows/version.rc") });
+        if (b.lazyImport(@import("../build.zig"), "rc")) |rc| {
+            const rc_dep = b.dependency("rc", .{});
+            const rc_compiler: rc.Compiler = .init(b, rc_dep, .{
+                .rc_files = &.{ upstream.path("src/core/windows/version.rc") },
+                .target = target,
+                .optimize = optimize,
+            });
+            lib.root_module.addObjectFile(rc_compiler.getObjectFile());
+        }
     }
 
     // Set the platform specific build config

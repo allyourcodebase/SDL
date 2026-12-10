@@ -7,7 +7,8 @@ const AllDrivers = root.Drivers;
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    target: std.Build.ResolvedTarget,
+    _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
 ) void {
@@ -25,8 +26,8 @@ pub fn build(
 
             const version_string = build_zon.dependencies.dbus.version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
-            std.debug.assert(target.cTypeByteSize(.short) == 2);
-            std.debug.assert(target.cTypeByteSize(.int) == 4);
+            std.debug.assert(target.result.cTypeByteSize(.short) == 2);
+            std.debug.assert(target.result.cTypeByteSize(.int) == 4);
             const dbus_config = b.addConfigHeader(
                 .{
                     .style = .{ .autoconf_file = dbus.path("dbus/dbus-arch-deps.h.in") },
@@ -35,7 +36,7 @@ pub fn build(
                 .{
                     .DBUS_INT32_TYPE = "int",
                     .DBUS_INT16_TYPE = "short",
-                    .DBUS_SIZEOF_VOID_P = target.ptrBitWidth() / 8,
+                    .DBUS_SIZEOF_VOID_P = target.result.ptrBitWidth() / 8,
 
                     .DBUS_MAJOR_VERSION = @as(i64, version.major),
                     .DBUS_MINOR_VERSION = @as(i64, version.minor),
@@ -48,11 +49,11 @@ pub fn build(
                 dbus_config.include_path,
             );
 
-            if (target.cTypeByteSize(.int) == 2) {
+            if (target.result.cTypeByteSize(.int) == 2) {
                 dbus_config.addValues(.{
                     .DBUS_INT16_TYPE = "int",
                 });
-            } else if (target.cTypeByteSize(.short) == 2) {
+            } else if (target.result.cTypeByteSize(.short) == 2) {
                 dbus_config.addValues(.{
                     .DBUS_INT16_TYPE = "short",
                 });
@@ -60,15 +61,15 @@ pub fn build(
                 @panic("Could not find a 16-bit integer type");
             }
 
-            if (target.cTypeByteSize(.int) == 4) {
+            if (target.result.cTypeByteSize(.int) == 4) {
                 dbus_config.addValues(.{
                     .DBUS_INT32_TYPE = "int",
                 });
-            } else if (target.cTypeByteSize(.long) == 4) {
+            } else if (target.result.cTypeByteSize(.long) == 4) {
                 dbus_config.addValues(.{
                     .DBUS_INT32_TYPE = "long",
                 });
-            } else if (target.cTypeByteSize(.longlong) == 4) {
+            } else if (target.result.cTypeByteSize(.longlong) == 4) {
                 dbus_config.addValues(.{
                     .DBUS_INT32_TYPE = "long long",
                 });
@@ -76,21 +77,21 @@ pub fn build(
                 @panic("Could not find a 32-bit integer type");
             }
 
-            if (target.cTypeByteSize(.int) == 8) {
+            if (target.result.cTypeByteSize(.int) == 8) {
                 dbus_config.addValues(.{
                     .DBUS_INT64_TYPE = "int",
                     .DBUS_INT64_CONSTANT = "(val)",
                     .DBUS_UINT64_CONSTANT = "(val##U)",
                     .DBUS_INT64_MODIFIER = "",
                 });
-            } else if (target.cTypeByteSize(.long) == 8) {
+            } else if (target.result.cTypeByteSize(.long) == 8) {
                 dbus_config.addValues(.{
                     .DBUS_INT64_TYPE = "long",
                     .DBUS_INT64_CONSTANT = "(val##L)",
                     .DBUS_UINT64_CONSTANT = "(val##UL)",
                     .DBUS_INT64_MODIFIER = "l",
                 });
-            } else if (target.cTypeByteSize(.longlong) == 8) {
+            } else if (target.result.cTypeByteSize(.longlong) == 8) {
                 dbus_config.addValues(.{
                     .DBUS_INT64_TYPE = "long long",
                     .DBUS_INT64_CONSTANT = "(val##LL)",
@@ -165,8 +166,8 @@ pub fn build(
                 });
 
                 // Integer sizes
-                std.debug.assert(target.cTypeByteSize(.short) == 2);
-                std.debug.assert(target.cTypeByteSize(.int) == 4);
+                std.debug.assert(target.result.cTypeByteSize(.short) == 2);
+                std.debug.assert(target.result.cTypeByteSize(.int) == 4);
                 glib_config.addValues(.{
                     .gint16 = "short",
                     .gint16_modifier = "h",
@@ -177,7 +178,7 @@ pub fn build(
                     .gint32_format = "i",
                     .guint32_format = "u",
                 });
-                if (target.cTypeByteSize(.int) == 8) {
+                if (target.result.cTypeByteSize(.int) == 8) {
                     glib_config.addValues(.{
                         .glib_extension = "",
                         .gint64 = "int",
@@ -187,7 +188,7 @@ pub fn build(
                         .gint64_format = "i",
                         .guint64_format = "u",
                     });
-                } else if (target.cTypeByteSize(.long) == 8) {
+                } else if (target.result.cTypeByteSize(.long) == 8) {
                     glib_config.addValues(.{
                         .glib_extension = "",
                         .gint64 = "long",
@@ -197,7 +198,7 @@ pub fn build(
                         .gint64_format = "li",
                         .guint64_format = "lu",
                     });
-                } else if (target.cTypeByteSize(.longlong) == 8) {
+                } else if (target.result.cTypeByteSize(.longlong) == 8) {
                     glib_config.addValues(.{
                         .glib_extension = "",
                         .gint64 = "long long",
@@ -210,7 +211,7 @@ pub fn build(
                 } else {
                     @panic("Could not find a 64-bit integer type");
                 }
-                if (target.cTypeBitSize(.int) == target.ptrBitWidth()) {
+                if (target.result.cTypeBitSize(.int) == target.result.ptrBitWidth()) {
                     glib_config.addValues(.{
                         .glib_size_type_define = "int",
                         .gsize_modifier = "u",
@@ -226,7 +227,7 @@ pub fn build(
                         .gintptr_format = "i",
                         .guintptr_format = "u",
                     });
-                } else if (target.cTypeBitSize(.long) == target.ptrBitWidth()) {
+                } else if (target.result.cTypeBitSize(.long) == target.result.ptrBitWidth()) {
                     glib_config.addValues(.{
                         .glib_size_type_define = "long",
                         .gsize_modifier = "l",
@@ -247,14 +248,14 @@ pub fn build(
                     @panic("Could not find a pointer sized integer type");
                 }
                 glib_config.addValues(.{
-                    .glib_void_p = target.ptrBitWidth() / 8,
-                    .glib_long = target.cTypeByteSize(.long),
-                    .glib_size_t = target.ptrBitWidth() / 8,
-                    .glib_ssize_t = target.ptrBitWidth() / 8,
+                    .glib_void_p = target.result.ptrBitWidth() / 8,
+                    .glib_long = target.result.cTypeByteSize(.long),
+                    .glib_size_t = target.result.ptrBitWidth() / 8,
+                    .glib_ssize_t = target.result.ptrBitWidth() / 8,
                 });
 
                 // Endianness
-                const endianness = std.Target.Cpu.Arch.endian(target.cpu.arch);
+                const endianness = std.Target.Cpu.Arch.endian(target.result.cpu.arch);
                 glib_config.addValues(.{
                     .glib_os = "#define G_OS_UNIX",
                     .glib_vacopy = "#define G_VA_COPY_AS_ARRAY 1",
@@ -267,9 +268,9 @@ pub fn build(
                         .little => "BE",
                         .big => "LE",
                     },
-                    .glongbits = target.cTypeBitSize(.long),
-                    .gintbits = target.cTypeBitSize(.int),
-                    .gsizebits = target.ptrBitWidth(),
+                    .glongbits = target.result.cTypeBitSize(.long),
+                    .gintbits = target.result.cTypeBitSize(.int),
+                    .gsizebits = target.result.ptrBitWidth(),
                     .g_byte_order = switch (endianness) {
                         .little => "G_LITTLE_ENDIAN",
                         .big => "G_BIG_ENDIAN",
@@ -453,7 +454,7 @@ pub fn build(
                 .FRIBIDI_MICRO_VERSION = @as(i64, version.patch),
                 .FRIBIDI_INTERFACE_VERSION = interface_version,
 
-                .SIZEOF_INT = target.cTypeByteSize(.int),
+                .SIZEOF_INT = target.result.cTypeByteSize(.int),
 
                 .FRIBIDI_MSVC_BUILD_PLACEHOLDER = "",
             });
@@ -529,7 +530,7 @@ pub fn build(
     const libdecor_version = comptime std.SemanticVersion.parse(libdecor_version_string) catch unreachable;
     const xkbcommon_version_string = build_zon.dependencies.xkbcommon.version;
     const xkbcommon_version = comptime std.SemanticVersion.parse(xkbcommon_version_string) catch unreachable;
-    const have_sigtimedwait: i64 = if (target.os.tag == .openbsd) 0 else 1;
+    const have_sigtimedwait: i64 = if (target.result.os.tag == .openbsd) 0 else 1;
     build_config_h.addValues(.{
         .HAVE_GCC_ATOMICS = 1,
 
