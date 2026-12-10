@@ -1,7 +1,7 @@
 .{
     .name = .sdl,
     .fingerprint = 0xec638ccbd103848b,
-    .version = "1.2.1-dev+3.4.22",
+    .version = "1.2.1+3.4.22",
     .minimum_zig_version = "0.18.0-dev.1746+fe2027061",
     .dependencies = .{
         .sdl = .{
@@ -21,7 +21,7 @@
         .rc = .{
             .url = "git+https://codeberg.org/ziglang/rc#36f4cebf2d49595e722489438ccb319d8201e808",
             .hash = "rc-0.1.0-rMftL7VEAABX0prQpNypGomO7bvCCyEafw_Ls9zEFj0P",
-            // https://codeberg.org/ziglang/zig/issues/37987
+            // https://github.com/allyourcodebase/SDL/issues/56
             // .lazy = true,
         },
         // Linux headers; versions track the latest Steam Linux Runtime except where otherwise
