@@ -21,8 +21,7 @@
         .rc = .{
             .url = "git+https://codeberg.org/ziglang/rc#36f4cebf2d49595e722489438ccb319d8201e808",
             .hash = "rc-0.1.0-rMftL7VEAABX0prQpNypGomO7bvCCyEafw_Ls9zEFj0P",
-            // https://codeberg.org/ziglang/zig/issues/37987
-            // .lazy = true,
+            .lazy = true,
         },
         // Linux headers; versions track the latest Steam Linux Runtime except where otherwise
         // noted. The latest SLR at the time of writing is:
