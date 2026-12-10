@@ -34,15 +34,15 @@ pub fn build(
     });
 
     if (lib.linkage == .dynamic) {
-        if (b.lazyImport(@import("../build.zig"), "rc")) |rc| {
-            const rc_dep = b.dependency("rc", .{});
-            const rc_compiler: rc.Compiler = .init(b, rc_dep, .{
-                .rc_files = &.{ upstream.path("src/core/windows/version.rc") },
-                .target = target,
-                .optimize = optimize,
-            });
-            lib.root_module.addObjectFile(rc_compiler.getObjectFile());
-        }
+        // See `build.zig.zon` for why this isn't lazy right now
+        const rc = @import("rc");
+        const rc_dep = b.dependency("rc", .{});
+        const rc_compiler: rc.Compiler = .init(b, rc_dep, .{
+            .rc_files = &.{ upstream.path("src/core/windows/version.rc") },
+            .target = target,
+            .optimize = optimize,
+        });
+        lib.root_module.addObjectFile(rc_compiler.getObjectFile());
     }
 
     // Set the platform specific build config
