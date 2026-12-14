@@ -1,7 +1,7 @@
 .{
     .name = .sdl,
     .fingerprint = 0xec638ccbd103848b,
-    .version = "1.2.2+3.4.22",
+    .version = "1.2.2-dev+3.4.22",
     .minimum_zig_version = "0.18.0-dev.1746+fe2027061",
     .dependencies = .{
         .sdl = .{
@@ -22,8 +22,8 @@
         //
         // https://github.com/allyourcodebase/SDL/issues/56
         .rc = .{
-            .url = "git+https://codeberg.org/ziglang/rc#36f4cebf2d49595e722489438ccb319d8201e808",
-            .hash = "rc-0.1.0-rMftL7VEAABX0prQpNypGomO7bvCCyEafw_Ls9zEFj0P",
+            .url = "git+https://codeberg.org/ziglang/rc#a187af7a1a01839bdbefa2d74b8fc5991b81d754",
+            .hash = "rc-2.0.0-dev.3-rMftL4KFAADngy3iRka6Z6zzgi00zkM3piCEF62Z-Rxi",
         },
         // Linux headers; versions track the latest Steam Linux Runtime except where otherwise
         // noted. The latest SLR at the time of writing is:
