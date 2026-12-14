@@ -21,7 +21,7 @@ pub fn build(
         lib.root_module.addIncludePath(generated.getDirectory());
 
         // Provide the D-Bus headers
-        if (root.lazyDependency(&lib.step, "dbus", .{})) |dbus| {
+        if (lazyDependency(&lib.step, "dbus", .{})) |dbus| {
             lib.root_module.addIncludePath(dbus.path("."));
 
             const version_string = build_zon.dependencies.dbus.version;
@@ -104,7 +104,7 @@ pub fn build(
         }
 
         // Provide the glib headers
-        if (root.lazyDependency(&lib.step, "glib", .{})) |glib| {
+        if (lazyDependency(&lib.step, "glib", .{})) |glib| {
             // They depend on the GLib headers, which require some configuration
             lib.root_module.addIncludePath(glib.path(""));
             lib.root_module.addIncludePath(glib.path("gio"));
@@ -291,7 +291,7 @@ pub fn build(
 
         // Provide the X11 headers
         {
-            if (root.lazyDependency(&lib.step, "x11", .{})) |x11| {
+            if (lazyDependency(&lib.step, "x11", .{})) |x11| {
                 lib.root_module.addIncludePath(x11.path("include"));
 
                 const config = b.addConfigHeader(.{
@@ -305,7 +305,7 @@ pub fn build(
             }
 
             // Provide the Xcursor headers
-            if (root.lazyDependency(&lib.step, "xcursor", .{})) |xcursor| {
+            if (lazyDependency(&lib.step, "xcursor", .{})) |xcursor| {
                 const version_string = build_zon.dependencies.xcursor.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
                 const config = b.addConfigHeader(.{
@@ -321,7 +321,7 @@ pub fn build(
         }
 
         // Provide the liburing headers
-        if (root.lazyDependency(&lib.step, "uring", .{})) |uring| {
+        if (lazyDependency(&lib.step, "uring", .{})) |uring| {
             lib.root_module.addIncludePath(uring.path("src/include"));
             const compat_h = b.addConfigHeader(.{
                 .style = .{ .autoconf_header = b.path("deps/liburing/compat.h.in") },
@@ -350,7 +350,7 @@ pub fn build(
         }
 
         // Provide the pipewire headers
-        if (root.lazyDependency(&lib.step, "pipewire", .{})) |pipewire| {
+        if (lazyDependency(&lib.step, "pipewire", .{})) |pipewire| {
             lib.root_module.addIncludePath(pipewire.path("spa/include"));
             lib.root_module.addIncludePath(pipewire.path("src"));
             const version_string = build_zon.dependencies.pipewire.version;
@@ -371,7 +371,7 @@ pub fn build(
         // Provide the pulseaudio headers
         {
             @setEvalBranchQuota(2000);
-            if (root.lazyDependency(&lib.step, "pulseaudio", .{})) |pulseaudio| {
+            if (lazyDependency(&lib.step, "pulseaudio", .{})) |pulseaudio| {
                 lib.root_module.addIncludePath(pulseaudio.path("src"));
                 const version_string = build_zon.dependencies.pulseaudio.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
@@ -393,7 +393,7 @@ pub fn build(
         }
 
         // Provide the Wayland headers
-        if (root.lazyDependency(&lib.step, "wayland", .{})) |wayland| {
+        if (lazyDependency(&lib.step, "wayland", .{})) |wayland| {
             lib.root_module.addIncludePath(wayland.path("src"));
             lib.root_module.addIncludePath(wayland.path("cursor"));
             lib.root_module.addIncludePath(wayland.path("egl"));
@@ -415,12 +415,12 @@ pub fn build(
 
         // Provide the Direct Rendering Manager headers
         {
-            root.addDepIncludePath(lib, "drm", "", .{});
-            root.addDepIncludePath(lib, "drm", "include/drm", .{});
+            lazyDepIncludePath(lib, "drm", "", .{});
+            lazyDepIncludePath(lib, "drm", "include/drm", .{});
         }
 
         // Provide the Alsa headers
-        if (root.lazyDependency(&lib.step, "alsa", .{})) |alsa| {
+        if (lazyDependency(&lib.step, "alsa", .{})) |alsa| {
             _ = generated.addCopyDirectory(alsa.path("include"), "alsa", .{
                 .include_extensions = &.{".h"},
             });
@@ -429,7 +429,7 @@ pub fn build(
         }
 
         // Provide the Fribidi headers
-        if (root.lazyDependency(&lib.step, "fribidi", .{})) |fribidi| {
+        if (lazyDependency(&lib.step, "fribidi", .{})) |fribidi| {
             const interface_version = build_zon.dependencies.fribidi.interface_version;
             const version_string = build_zon.dependencies.fribidi.version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
@@ -475,27 +475,27 @@ pub fn build(
         }
 
         // Provide the libudev headers
-        if (root.lazyDependency(&lib.step, "systemd", .{})) |systemd| {
+        if (lazyDependency(&lib.step, "systemd", .{})) |systemd| {
             lib.root_module.addIncludePath(systemd.path("src/libudev"));
         }
 
         // Provide upstream headers that don't require any special handling
-        root.addDepIncludePath(lib, "xkbcommon", "include", .{});
-        root.addDepIncludePath(lib, "xorgproto", "include", .{});
-        root.addDepIncludePath(lib, "xext", "include", .{});
-        root.addDepIncludePath(lib, "usb", "libusb", .{});
-        root.addDepIncludePath(lib, "xi", "include", .{});
-        root.addDepIncludePath(lib, "xfixes", "include", .{});
-        root.addDepIncludePath(lib, "xrandr", "include", .{});
-        root.addDepIncludePath(lib, "xrender", "include", .{});
-        root.addDepIncludePath(lib, "xscrnsaver", "include", .{});
-        root.addDepIncludePath(lib, "jack2", "common", .{});
-        root.addDepIncludePath(lib, "sndio", "libsndio", .{});
-        root.addDepIncludePath(lib, "decor", "src", .{});
-        root.addDepIncludePath(lib, "mesa", "include", .{});
-        root.addDepIncludePath(lib, "mesa", "src/gbm/main", .{});
-        root.addDepIncludePath(lib, "thai", "include", .{});
-        root.addDepIncludePath(lib, "ibus", "src", .{});
+        lazyDepIncludePath(lib, "xkbcommon", "include", .{});
+        lazyDepIncludePath(lib, "xorgproto", "include", .{});
+        lazyDepIncludePath(lib, "xext", "include", .{});
+        lazyDepIncludePath(lib, "usb", "libusb", .{});
+        lazyDepIncludePath(lib, "xi", "include", .{});
+        lazyDepIncludePath(lib, "xfixes", "include", .{});
+        lazyDepIncludePath(lib, "xrandr", "include", .{});
+        lazyDepIncludePath(lib, "xrender", "include", .{});
+        lazyDepIncludePath(lib, "xscrnsaver", "include", .{});
+        lazyDepIncludePath(lib, "jack2", "common", .{});
+        lazyDepIncludePath(lib, "sndio", "libsndio", .{});
+        lazyDepIncludePath(lib, "decor", "src", .{});
+        lazyDepIncludePath(lib, "mesa", "include", .{});
+        lazyDepIncludePath(lib, "mesa", "src/gbm/main", .{});
+        lazyDepIncludePath(lib, "thai", "include", .{});
+        lazyDepIncludePath(lib, "ibus", "src", .{});
 
         // Provide vendored headers that don't require any special handling
         lib.root_module.addIncludePath(b.path("deps/wayland/protocols"));
@@ -877,4 +877,27 @@ pub fn addWaylandScannerStep(b: *std.Build) void {
 
 fn formatDynamic(comptime name: []const u8) []const u8 {
     return std.fmt.comptimePrint("\"{s}\"", .{name});
+}
+
+/// Fetch a lazy dependency, unless provided via `-fsys`. SDL's linux dependencies are header only
+/// so if they're provided by `-fsys` the caller doesn't need to take any other actions.
+fn lazyDependency(
+    step: *std.Build.Step,
+    name: []const u8,
+    args: anytype,
+) ?*std.Build.Dependency {
+    if (step.owner.systemIntegrationOption(name, .{})) return null;
+    return step.owner.dependencyStep(step, name, args);
+}
+
+/// Adds an include path via `lazyDependency`, unless provided via `-fsys`.
+fn lazyDepIncludePath(
+    lib: *std.Build.Step.Compile,
+    name: []const u8,
+    sub_path: []const u8,
+    args: anytype,
+) void {
+    if (lazyDependency(&lib.step, name, args)) |dep| {
+        lib.root_module.addIncludePath(dep.path(sub_path));
+    }
 }

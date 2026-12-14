@@ -204,31 +204,3 @@ pub fn build(b: *std.Build) !void {
     const run_step = b.step("run-example", "Run the example app");
     run_step.dependOn(&run_example.step);
 }
-
-/// Fetches a lazy dependency, unless provided via `-fsys`.
-///
-/// A more typical setup would still need to link to the library in the event that it's provided by
-/// `-fsys`, but we can just treat this as a noop as SDL doesn't link to its dependencies, it
-/// `dlopen`s them when available. We only pull them in for the headers.
-pub fn lazyDependency(
-    step: *std.Build.Step,
-    name: []const u8,
-    args: anytype,
-) ?*std.Build.Dependency {
-    // If we're using a system integration, return null as no work needs to be done. SDL will
-    // `dlopen` the library, if available, at runtime so we don't need to link it here.
-    if (step.owner.systemIntegrationOption(name, .{})) return null;
-    return step.owner.dependencyStep(step, name, args);
-}
-
-/// Adds an include path via `lazyDependency`, unless provided via `-fsys`.
-pub fn addDepIncludePath(
-    lib: *std.Build.Step.Compile,
-    name: []const u8,
-    sub_path: []const u8,
-    args: anytype,
-) void {
-    if (lazyDependency(&lib.step, name, args)) |dep| {
-        lib.root_module.addIncludePath(dep.path(sub_path));
-    }
-}
