@@ -4,7 +4,8 @@ const root = @import("../build.zig");
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    target: std.Build.ResolvedTarget,
+    _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
     paths: root.SystemPaths,
@@ -15,7 +16,7 @@ pub fn build(
 
     // The Emscripten sysroot is not bundled with Zig; it's provided by emsdk and populated the
     // first time `emcc` runs.
-    const include_path = root.SystemPaths.print_missing_system_path_option(
+    const include_path = root.SystemPaths.printMissingSystemPathOption(
         paths.include,
         "include_path ($EMSDK/upstream/emscripten/cache/sysroot/include)",
         "Emscripten",

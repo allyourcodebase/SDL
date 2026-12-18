@@ -6,6 +6,7 @@ const ios = @import("src/ios.zig");
 const android = @import("src/android.zig");
 const emscripten = @import("src/emscripten.zig");
 const build_zon = @import("build.zig.zon");
+const Translator = @import("translate_c").Translator;
 
 const assert = std.debug.assert;
 
@@ -35,7 +36,7 @@ pub fn build(b: *std.Build) !void {
     const upstream = b.dependency("sdl", .{});
     const target = b.standardTargetOptions(.{});
     // https://github.com/allyourcodebase/SDL/issues/42
-    const optimize: ?std.builtin.OptimizeMode = b.standardOptimizeOption(.{});
+    const optimize = b.standardOptimizeOption(.{});
 
     const default_target_config = b.option(
         bool,
@@ -81,14 +82,10 @@ pub fn build(b: *std.Build) !void {
         "SDL_MAIN_USE_CALLBACKS",
         "Use SDL's callack interface. Defaults to false.",
     ) orelse false;
-    const sdl_main_macro_name = if (sdl_main_use_callbacks)
-        "SDL_MAIN_USE_CALLBACKS"
-    else
-        "SDL_MAIN_NOIMPL";
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
-    var sdl_so_version = comptime std.SemanticVersion.parse(build_zon.dependencies.sdl.upstream_version) catch unreachable;
+    var sdl_so_version = comptime std.SemanticVersion.parse(build_zon.dependencies.sdl.version) catch unreachable;
     assert(sdl_so_version.major == 3);
     sdl_so_version.major = 0;
 
@@ -113,7 +110,7 @@ pub fn build(b: *std.Build) !void {
         .static => lib.root_module.addCMacro("SDL_STATIC_LIB", "1"),
     }
     lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
-    lib.root_module.addCMacro(sdl_main_macro_name, "1");
+    if (sdl_main_use_callbacks) lib.root_module.addCMacro("SDL_MAIN_USE_CALLBACKS", "1");
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -155,7 +152,7 @@ pub fn build(b: *std.Build) !void {
             // safe added.
             // https://wiki.libsdl.org/SDL3/SDL_ASSERT_LEVEL
             .SDL_DEFAULT_ASSERT_LEVEL_CONFIGURED = true,
-            .SDL_DEFAULT_ASSERT_LEVEL = @as(u2, switch (optimize orelse std.builtin.OptimizeMode.Debug) {
+            .SDL_DEFAULT_ASSERT_LEVEL = @as(u2, switch (optimize) {
                 .Debug, .ReleaseSafe => 2,
                 .ReleaseSmall, .ReleaseFast => 1,
             }),
@@ -165,13 +162,13 @@ pub fn build(b: *std.Build) !void {
         // Configure the build for the target platform
         switch (target.result.os.tag) {
             .linux => if (target.result.abi.isAndroid())
-                android.build(b, target.result, lib, build_config_h, system_paths)
+                android.build(b, target, optimize, lib, build_config_h, system_paths)
             else
-                linux.build(b, target.result, lib, build_config_h),
-            .windows => windows.build(b, target.result, lib, build_config_h),
-            .macos => macos.build(b, target.result, lib, build_config_h, system_paths),
-            .ios => ios.build(b, target.result, lib, build_config_h, system_paths),
-            .emscripten => emscripten.build(b, target.result, lib, build_config_h, system_paths),
+                linux.build(b, target, optimize, lib, build_config_h, system_paths),
+            .windows => windows.build(b, target, optimize, lib, build_config_h, system_paths),
+            .macos => macos.build(b, target, optimize, lib, build_config_h, system_paths),
+            .ios => ios.build(b, target, optimize, lib, build_config_h, system_paths),
+            .emscripten => emscripten.build(b, target, optimize, lib, build_config_h, system_paths),
             else => @panic("target has no default config"),
         }
     }
@@ -179,20 +176,32 @@ pub fn build(b: *std.Build) !void {
     // Add the Wayland scanner step
     linux.addWaylandScannerStep(b);
 
-    // Translate the SDL headers and export them as a Zig module
-    const translate_c = b.addTranslateC(.{
-        .root_source_file = b.path("src/sdl.h"),
+    // Translate the SDL headers and export them as a Zig module.
+    //
+    // A typical build system port should let the user do this for themselves. This allows the user
+    // to customize the translation options, and potentially translate multiple packages at once.
+    //
+    // We provide a translation here for convenience since the setup is a little more involved than
+    // just passing the headers to translate C, and SDL is typically a shallow dependency. You are
+    // free to ignore this module and translate it yourself if you'd like more control.
+    const translate_c = b.dependency("translate_c", .{});
+    const translator: Translator = .init(b, translate_c, .{
+        .c_source_file = b.path("src/sdl.h"),
         .target = target,
-        .optimize = optimize orelse std.builtin.OptimizeMode.Debug,
+        .optimize = optimize,
     });
-    translate_c.defineCMacro("USING_GENERATED_CONFIG_H", "1");
-    translate_c.defineCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
-    translate_c.defineCMacro(sdl_main_macro_name, "1");
-    translate_c.addIncludePath(upstream.path("include"));
-    translate_c.addIncludePath(upstream.path("src/video/khronos"));
-    if (system_paths.include) |p| translate_c.addSystemIncludePath(p);
-    if (system_paths.framework) |p| translate_c.addSystemFrameworkPath(p);
-    const module = translate_c.addModule("sdl3");
+    translator.defineCMacro("USING_GENERATED_CONFIG_H", "1");
+    translator.defineCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
+    if (sdl_main_use_callbacks) {
+        translator.defineCMacro("SDL_MAIN_USE_CALLBACKS", "1");
+    } else {
+        translator.defineCMacro("SDL_MAIN_NOIMPL", "1");
+    }
+    translator.addIncludePath(upstream.path("include"));
+    translator.addIncludePath(upstream.path("src/video/khronos"));
+    if (system_paths.include) |p| translator.addSystemIncludePath(p);
+    if (system_paths.framework) |p| translator.addSystemFrameworkPath(p);
+    const module = translator.addModule(b, "sdl3");
     if (system_paths.include) |p| module.addSystemIncludePath(p);
     if (system_paths.framework) |p| module.addSystemFrameworkPath(p);
     if (system_paths.library) |p| module.addLibraryPath(p);
@@ -247,38 +256,5 @@ pub fn build(b: *std.Build) !void {
 
         const run_example = b.addRunArtifact(example);
         run_step.dependOn(&run_example.step);
-    }
-}
-
-/// Fetches a lazy dependency, unless provided via `-fsys`.
-///
-/// A more typical setup would still need to link to the library in the event that it's provided by
-/// `-fsys`, but we can just treat this as a noop as SDL doesn't link to its dependencies, it
-/// `dlopen`s them when available. We only pull them in for the headers.
-pub fn lazyDependency(
-    step: *std.Build.Step,
-    name: []const u8,
-    args: anytype,
-) ?*std.Build.Dependency {
-    // If we're using a system integration, return null as no work needs to be done. SDL will
-    // `dlopen` the library, if available, at runtime so we don't need to link it here.
-    if (step.owner.systemIntegrationOption(name, .{})) return null;
-    if (@hasDecl(std.Build, "dependencyStep")) {
-        return step.owner.dependencyStep(step, name, args);
-    } else {
-        // https://github.com/allyourcodebase/SDL/issues/44
-        return step.owner.lazyDependency(name, .{});
-    }
-}
-
-/// Adds an include path via `lazyDependency`, unless provided via `-fsys`.
-pub fn addDepIncludePath(
-    lib: *std.Build.Step.Compile,
-    name: []const u8,
-    sub_path: []const u8,
-    args: anytype,
-) void {
-    if (lazyDependency(&lib.step, name, args)) |dep| {
-        lib.root_module.addIncludePath(dep.path(sub_path));
     }
 }

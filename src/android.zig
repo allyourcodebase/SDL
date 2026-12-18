@@ -4,7 +4,8 @@ const root = @import("../build.zig");
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    target: std.Build.ResolvedTarget,
+    _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
     paths: root.SystemPaths,
@@ -18,7 +19,7 @@ pub fn build(
         "include_path (<ndk>/toolchains/llvm/prebuilt/<host>/sysroot/usr/include)",
         "Android",
     );
-    const triple = switch (target.cpu.arch) {
+    const triple = switch (target.result.cpu.arch) {
         .x86 => "i686-linux-android",
         .x86_64 => "x86_64-linux-android",
         .arm => "arm-linux-androideabi",
@@ -30,7 +31,7 @@ pub fn build(
     // Android apps load native code only as JNI shared libraries, so the static lib is always linked into a .so.
     lib.root_module.pic = true;
 
-    const arm = target.cpu.arch.isArm();
+    const arm = target.result.cpu.arch.isArm();
     const vulkan_capable = !arm;
 
     // Add the platform specific sources

@@ -7,16 +7,12 @@ const AllDrivers = root.Drivers;
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    target: std.Build.ResolvedTarget,
+    _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
+    _: root.SystemPaths,
 ) void {
-    // Workaround for cross compilation, see comment in `build.zig.zon`
-    const pulseaudio_name = switch (@import("builtin").os.tag) {
-        .windows => "pulseaudio_windows",
-        else => "pulseaudio",
-    };
-
     const upstream = b.dependency("sdl", .{});
 
     // Provide the platform specific dependency include paths
@@ -26,22 +22,22 @@ pub fn build(
         lib.root_module.addIncludePath(generated.getDirectory());
 
         // Provide the D-Bus headers
-        if (root.lazyDependency(&lib.step, "dbus", .{})) |dbus| {
+        if (lazyDependency(&lib.step, "dbus", .{})) |dbus| {
             lib.root_module.addIncludePath(dbus.path("."));
 
-            const version_string = build_zon.dependencies.dbus.upstream_version;
+            const version_string = build_zon.dependencies.dbus.version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
-            std.debug.assert(target.cTypeByteSize(.short) == 2);
-            std.debug.assert(target.cTypeByteSize(.int) == 4);
+            std.debug.assert(target.result.cTypeByteSize(.short) == 2);
+            std.debug.assert(target.result.cTypeByteSize(.int) == 4);
             const dbus_config = b.addConfigHeader(
                 .{
-                    .style = autoconfFileShim(dbus.path("dbus/dbus-arch-deps.h.in")),
+                    .style = .{ .autoconf_file = dbus.path("dbus/dbus-arch-deps.h.in") },
                     .include_path = "dbus/dbus-arch-deps.h",
                 },
                 .{
                     .DBUS_INT32_TYPE = "int",
                     .DBUS_INT16_TYPE = "short",
-                    .DBUS_SIZEOF_VOID_P = target.ptrBitWidth() / 8,
+                    .DBUS_SIZEOF_VOID_P = target.result.ptrBitWidth() / 8,
 
                     .DBUS_MAJOR_VERSION = @as(i64, version.major),
                     .DBUS_MINOR_VERSION = @as(i64, version.minor),
@@ -54,11 +50,11 @@ pub fn build(
                 dbus_config.include_path,
             );
 
-            if (target.cTypeByteSize(.int) == 2) {
+            if (target.result.cTypeByteSize(.int) == 2) {
                 dbus_config.addValues(.{
                     .DBUS_INT16_TYPE = "int",
                 });
-            } else if (target.cTypeByteSize(.short) == 2) {
+            } else if (target.result.cTypeByteSize(.short) == 2) {
                 dbus_config.addValues(.{
                     .DBUS_INT16_TYPE = "short",
                 });
@@ -66,15 +62,15 @@ pub fn build(
                 @panic("Could not find a 16-bit integer type");
             }
 
-            if (target.cTypeByteSize(.int) == 4) {
+            if (target.result.cTypeByteSize(.int) == 4) {
                 dbus_config.addValues(.{
                     .DBUS_INT32_TYPE = "int",
                 });
-            } else if (target.cTypeByteSize(.long) == 4) {
+            } else if (target.result.cTypeByteSize(.long) == 4) {
                 dbus_config.addValues(.{
                     .DBUS_INT32_TYPE = "long",
                 });
-            } else if (target.cTypeByteSize(.longlong) == 4) {
+            } else if (target.result.cTypeByteSize(.longlong) == 4) {
                 dbus_config.addValues(.{
                     .DBUS_INT32_TYPE = "long long",
                 });
@@ -82,21 +78,21 @@ pub fn build(
                 @panic("Could not find a 32-bit integer type");
             }
 
-            if (target.cTypeByteSize(.int) == 8) {
+            if (target.result.cTypeByteSize(.int) == 8) {
                 dbus_config.addValues(.{
                     .DBUS_INT64_TYPE = "int",
                     .DBUS_INT64_CONSTANT = "(val)",
                     .DBUS_UINT64_CONSTANT = "(val##U)",
                     .DBUS_INT64_MODIFIER = "",
                 });
-            } else if (target.cTypeByteSize(.long) == 8) {
+            } else if (target.result.cTypeByteSize(.long) == 8) {
                 dbus_config.addValues(.{
                     .DBUS_INT64_TYPE = "long",
                     .DBUS_INT64_CONSTANT = "(val##L)",
                     .DBUS_UINT64_CONSTANT = "(val##UL)",
                     .DBUS_INT64_MODIFIER = "l",
                 });
-            } else if (target.cTypeByteSize(.longlong) == 8) {
+            } else if (target.result.cTypeByteSize(.longlong) == 8) {
                 dbus_config.addValues(.{
                     .DBUS_INT64_TYPE = "long long",
                     .DBUS_INT64_CONSTANT = "(val##LL)",
@@ -108,21 +104,17 @@ pub fn build(
             }
         }
 
-        // Provide the IBus headers
-        {
-            // The headers are here
-            root.addDepIncludePath(lib, "ibus", "src", .{});
-
+        // Provide the glib headers
+        if (lazyDependency(&lib.step, "glib", .{})) |glib| {
             // They depend on the GLib headers, which require some configuration
-            lib.root_module.addIncludePath(b.path("deps/glib/upstream/include"));
-            lib.root_module.addIncludePath(b.path("deps/glib/upstream/include/glib"));
-            lib.root_module.addIncludePath(b.path("deps/glib/upstream/include/gmodule"));
-            lib.root_module.addIncludePath(b.path("deps/glib/cached/include"));
-            lib.root_module.addIncludePath(b.path("deps/glib/cached/include/glib"));
-            lib.root_module.addIncludePath(b.path("deps/glib/cached/include/gmodule"));
+            lib.root_module.addIncludePath(glib.path(""));
+            lib.root_module.addIncludePath(glib.path("gio"));
+            lib.root_module.addIncludePath(glib.path("glib"));
+            lib.root_module.addIncludePath(glib.path("gmodule"));
+            lib.root_module.addIncludePath(b.path("deps/glib/include"));
 
             const glib_config = b.addConfigHeader(.{
-                .style = .{ .cmake = b.path("deps/glib/glibconfig.h.in") },
+                .style = .{ .meson = glib.path("glib/glibconfig.h.in") },
                 .include_path = "glibconfig.h",
             }, .{});
             _ = generated.addCopyFile(glib_config.getOutputFile(), glib_config.include_path);
@@ -130,7 +122,7 @@ pub fn build(
             // Configure glib
             {
                 // Defines
-                const version_string = @import("../deps/glib/info.zon").version;
+                const version_string = build_zon.dependencies.glib.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
                 glib_config.addValues(.{
                     .GLIB_HAVE_ALLOCA_H = 1,
@@ -164,11 +156,19 @@ pub fn build(
                     .g_msg_oob = "1",
                     .g_msg_peek = "2",
                     .g_msg_dontroute = "4",
+                    // We depend on glib through libibus which links dynamically with it.
+                    .GLIB_STATIC_COMPILATION = 0,
+                    .GOBJECT_STATIC_COMPILATION = 0,
+                    .GIO_STATIC_COMPILATION = 0,
+                    .GMODULE_STATIC_COMPILATION = 0,
+                    .GI_STATIC_COMPILATION = 0,
+                    .G_INTL_STATIC_COMPILATION = 0,
+                    .FFI_STATIC_BUILD = 0,
                 });
 
                 // Integer sizes
-                std.debug.assert(target.cTypeByteSize(.short) == 2);
-                std.debug.assert(target.cTypeByteSize(.int) == 4);
+                std.debug.assert(target.result.cTypeByteSize(.short) == 2);
+                std.debug.assert(target.result.cTypeByteSize(.int) == 4);
                 glib_config.addValues(.{
                     .gint16 = "short",
                     .gint16_modifier = "h",
@@ -179,7 +179,7 @@ pub fn build(
                     .gint32_format = "i",
                     .guint32_format = "u",
                 });
-                if (target.cTypeByteSize(.int) == 8) {
+                if (target.result.cTypeByteSize(.int) == 8) {
                     glib_config.addValues(.{
                         .glib_extension = "",
                         .gint64 = "int",
@@ -189,7 +189,7 @@ pub fn build(
                         .gint64_format = "i",
                         .guint64_format = "u",
                     });
-                } else if (target.cTypeByteSize(.long) == 8) {
+                } else if (target.result.cTypeByteSize(.long) == 8) {
                     glib_config.addValues(.{
                         .glib_extension = "",
                         .gint64 = "long",
@@ -199,7 +199,7 @@ pub fn build(
                         .gint64_format = "li",
                         .guint64_format = "lu",
                     });
-                } else if (target.cTypeByteSize(.longlong) == 8) {
+                } else if (target.result.cTypeByteSize(.longlong) == 8) {
                     glib_config.addValues(.{
                         .glib_extension = "",
                         .gint64 = "long long",
@@ -212,7 +212,7 @@ pub fn build(
                 } else {
                     @panic("Could not find a 64-bit integer type");
                 }
-                if (target.cTypeBitSize(.int) == target.ptrBitWidth()) {
+                if (target.result.cTypeBitSize(.int) == target.result.ptrBitWidth()) {
                     glib_config.addValues(.{
                         .glib_size_type_define = "int",
                         .gsize_modifier = "u",
@@ -228,7 +228,7 @@ pub fn build(
                         .gintptr_format = "i",
                         .guintptr_format = "u",
                     });
-                } else if (target.cTypeBitSize(.long) == target.ptrBitWidth()) {
+                } else if (target.result.cTypeBitSize(.long) == target.result.ptrBitWidth()) {
                     glib_config.addValues(.{
                         .glib_size_type_define = "long",
                         .gsize_modifier = "l",
@@ -249,14 +249,14 @@ pub fn build(
                     @panic("Could not find a pointer sized integer type");
                 }
                 glib_config.addValues(.{
-                    .glib_void_p = target.ptrBitWidth() / 8,
-                    .glib_long = target.cTypeByteSize(.long),
-                    .glib_size_t = target.ptrBitWidth() / 8,
-                    .glib_ssize_t = target.ptrBitWidth() / 8,
+                    .glib_void_p = target.result.ptrBitWidth() / 8,
+                    .glib_long = target.result.cTypeByteSize(.long),
+                    .glib_size_t = target.result.ptrBitWidth() / 8,
+                    .glib_ssize_t = target.result.ptrBitWidth() / 8,
                 });
 
                 // Endianness
-                const endianness = std.Target.Cpu.Arch.endian(target.cpu.arch);
+                const endianness = std.Target.Cpu.Arch.endian(target.result.cpu.arch);
                 glib_config.addValues(.{
                     .glib_os = "#define G_OS_UNIX",
                     .glib_vacopy = "#define G_VA_COPY_AS_ARRAY 1",
@@ -269,9 +269,9 @@ pub fn build(
                         .little => "BE",
                         .big => "LE",
                     },
-                    .glongbits = target.cTypeBitSize(.long),
-                    .gintbits = target.cTypeBitSize(.int),
-                    .gsizebits = target.ptrBitWidth(),
+                    .glongbits = target.result.cTypeBitSize(.long),
+                    .gintbits = target.result.cTypeBitSize(.int),
+                    .gsizebits = target.result.ptrBitWidth(),
                     .g_byte_order = switch (endianness) {
                         .little => "G_LITTLE_ENDIAN",
                         .big => "G_BIG_ENDIAN",
@@ -280,7 +280,7 @@ pub fn build(
             }
 
             const version_h = b.addConfigHeader(.{
-                .style = autoconfFileShim(b.path("deps/glib/upstream/include/glib/gversionmacros.h.in")),
+                .style = .{ .autoconf_file = b.path("deps/glib/gversionmacros.h.in"), },
                 .include_path = "glib/gversionmacros.h",
             }, .{
                 .GLIB_VERSIONS = @embedFile("../deps/glib/glib_versions.h"),
@@ -292,11 +292,11 @@ pub fn build(
 
         // Provide the X11 headers
         {
-            if (root.lazyDependency(&lib.step, "x11", .{})) |x11| {
+            if (lazyDependency(&lib.step, "x11", .{})) |x11| {
                 lib.root_module.addIncludePath(x11.path("include"));
 
                 const config = b.addConfigHeader(.{
-                    .style = autoconfHeaderShim(x11.path("include/X11/XlibConf.h.in")),
+                    .style = .{ .autoconf_header = x11.path("include/X11/XlibConf.h.in") },
                     .include_path = "X11/XlibConf.h",
                 }, .{
                     .XTHREADS = 1,
@@ -306,11 +306,11 @@ pub fn build(
             }
 
             // Provide the Xcursor headers
-            if (root.lazyDependency(&lib.step, "xcursor", .{})) |xcursor| {
-                const version_string = build_zon.dependencies.xcursor.upstream_version;
+            if (lazyDependency(&lib.step, "xcursor", .{})) |xcursor| {
+                const version_string = build_zon.dependencies.xcursor.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
                 const config = b.addConfigHeader(.{
-                    .style = autoconfHeaderShim(xcursor.path("include/X11/Xcursor/Xcursor.h.in")),
+                    .style = .{ .autoconf_header = xcursor.path("include/X11/Xcursor/Xcursor.h.in"), },
                     .include_path = "X11/Xcursor/Xcursor.h",
                 }, .{
                     .XCURSOR_LIB_MAJOR = @as(i64, version.major),
@@ -322,16 +322,15 @@ pub fn build(
         }
 
         // Provide the liburing headers
-        {
-            lib.root_module.addIncludePath(b.path("deps/liburing/include"));
+        if (lazyDependency(&lib.step, "uring", .{})) |uring| {
+            lib.root_module.addIncludePath(uring.path("src/include"));
             const compat_h = b.addConfigHeader(.{
-                .style = autoconfHeaderShim(b.path("deps/liburing/compat.h.in")),
+                .style = .{ .autoconf_header = b.path("deps/liburing/compat.h.in") },
                 .include_path = "liburing/compat.h",
             }, .{
                 // Recent kernels should always have these features, so they're hard coded to `1`
                 // for now, but this can be made more flexible in the future if needed.
                 .HAS_KERNEL_RWF_T = 1,
-                .HAS_KERNEL_TIMESPEC = 1,
                 .HAS_OPENAT_2 = 1,
                 .HAS_SYS_STAT = 1,
                 .HAS_FUTEX_WAITV = 1,
@@ -339,10 +338,10 @@ pub fn build(
             });
             _ = generated.addCopyFile(compat_h.getOutputFile(), compat_h.include_path);
 
-            const version_string = build_zon.dependencies.decor.upstream_version;
+            const version_string = build_zon.dependencies.decor.version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
             const version_h = b.addConfigHeader(.{
-                .style = autoconfHeaderShim(b.path("deps/liburing/io_uring_version.h.in")),
+                .style = .{ .autoconf_header = b.path("deps/liburing/io_uring_version.h.in") },
                 .include_path = "liburing/io_uring_version.h",
             }, .{
                 .IO_URING_VERSION_MAJOR = @as(i64, version.major),
@@ -352,14 +351,14 @@ pub fn build(
         }
 
         // Provide the pipewire headers
-        if (root.lazyDependency(&lib.step, "pipewire", .{})) |pipewire| {
+        if (lazyDependency(&lib.step, "pipewire", .{})) |pipewire| {
             lib.root_module.addIncludePath(pipewire.path("spa/include"));
             lib.root_module.addIncludePath(pipewire.path("src"));
-            const version_string = build_zon.dependencies.pipewire.upstream_version;
+            const version_string = build_zon.dependencies.pipewire.version;
             const api_version_string = build_zon.dependencies.pipewire.api_version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
             const config_h = b.addConfigHeader(.{
-                .style = autoconfFileShim(pipewire.path("src/pipewire/version.h.in")),
+                .style = .{ .autoconf_file = pipewire.path("src/pipewire/version.h.in") },
                 .include_path = "pipewire/version.h",
             }, .{
                 .PIPEWIRE_VERSION_MAJOR = @as(i64, version.major),
@@ -373,9 +372,9 @@ pub fn build(
         // Provide the pulseaudio headers
         {
             @setEvalBranchQuota(2000);
-            if (root.lazyDependency(&lib.step, pulseaudio_name, .{})) |pulseaudio| {
+            if (lazyDependency(&lib.step, "pulseaudio", .{})) |pulseaudio| {
                 lib.root_module.addIncludePath(pulseaudio.path("src"));
-                const version_string = build_zon.dependencies.pulseaudio.upstream_version;
+                const version_string = build_zon.dependencies.pulseaudio.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
                 const api_version_string = build_zon.dependencies.pulseaudio.api_version;
                 const api_version = comptime std.fmt.parseInt(u32, api_version_string, 10) catch unreachable;
@@ -395,13 +394,13 @@ pub fn build(
         }
 
         // Provide the Wayland headers
-        if (root.lazyDependency(&lib.step, "wayland", .{})) |wayland| {
+        if (lazyDependency(&lib.step, "wayland", .{})) |wayland| {
             lib.root_module.addIncludePath(wayland.path("src"));
             lib.root_module.addIncludePath(wayland.path("cursor"));
             lib.root_module.addIncludePath(wayland.path("egl"));
 
             // Provide the config header
-            const version_string = build_zon.dependencies.wayland.upstream_version;
+            const version_string = build_zon.dependencies.wayland.version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
             const version_h = b.addConfigHeader(.{
                 .style = .{ .cmake = wayland.path("src/wayland-version.h.in") },
@@ -417,13 +416,12 @@ pub fn build(
 
         // Provide the Direct Rendering Manager headers
         {
-            lib.root_module.addIncludePath(b.path("deps/drm/include"));
-            lib.root_module.addIncludePath(b.path("deps/drm/include/drm"));
-            lib.root_module.addIncludePath(b.path("deps/mesa/include/gbm"));
+            lazyDepIncludePath(lib, "drm", "", .{});
+            lazyDepIncludePath(lib, "drm", "include/drm", .{});
         }
 
         // Provide the Alsa headers
-        if (root.lazyDependency(&lib.step, "alsa", .{})) |alsa| {
+        if (lazyDependency(&lib.step, "alsa", .{})) |alsa| {
             _ = generated.addCopyDirectory(alsa.path("include"), "alsa", .{
                 .include_extensions = &.{".h"},
             });
@@ -432,9 +430,9 @@ pub fn build(
         }
 
         // Provide the Fribidi headers
-        if (root.lazyDependency(&lib.step, "fribidi", .{})) |fribidi| {
+        if (lazyDependency(&lib.step, "fribidi", .{})) |fribidi| {
             const interface_version = build_zon.dependencies.fribidi.interface_version;
-            const version_string = build_zon.dependencies.fribidi.upstream_version;
+            const version_string = build_zon.dependencies.fribidi.version;
             const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
 
             const unicode_version_string = build_zon.dependencies.fribidi.unicode_version;
@@ -457,7 +455,7 @@ pub fn build(
                 .FRIBIDI_MICRO_VERSION = @as(i64, version.patch),
                 .FRIBIDI_INTERFACE_VERSION = interface_version,
 
-                .SIZEOF_INT = target.cTypeByteSize(.int),
+                .SIZEOF_INT = target.result.cTypeByteSize(.int),
 
                 .FRIBIDI_MSVC_BUILD_PLACEHOLDER = "",
             });
@@ -477,26 +475,32 @@ pub fn build(
             lib.root_module.addIncludePath(fribidi.path("lib"));
         }
 
+        // Provide the libudev headers
+        if (lazyDependency(&lib.step, "systemd", .{})) |systemd| {
+            lib.root_module.addIncludePath(systemd.path("src/libudev"));
+        }
+
         // Provide upstream headers that don't require any special handling
-        root.addDepIncludePath(lib, "xkbcommon", "include", .{});
-        root.addDepIncludePath(lib, "xorgproto", "include", .{});
-        root.addDepIncludePath(lib, "xext", "include", .{});
-        root.addDepIncludePath(lib, "usb", "libusb", .{});
-        root.addDepIncludePath(lib, "xi", "include", .{});
-        root.addDepIncludePath(lib, "xfixes", "include", .{});
-        root.addDepIncludePath(lib, "xrandr", "include", .{});
-        root.addDepIncludePath(lib, "xrender", "include", .{});
-        root.addDepIncludePath(lib, "xscrnsaver", "include", .{});
-        root.addDepIncludePath(lib, "jack", "common", .{});
-        root.addDepIncludePath(lib, "sndio", "libsndio", .{});
-        lib.root_module.addIncludePath(b.path("deps/wayland/protocols"));
-        root.addDepIncludePath(lib, "decor", "src", .{});
-        lib.root_module.addIncludePath(b.path("deps/mesa/include"));
-        root.addDepIncludePath(lib, "thai", "include", .{});
+        lazyDepIncludePath(lib, "xkbcommon", "include", .{});
+        lazyDepIncludePath(lib, "xorgproto", "include", .{});
+        lazyDepIncludePath(lib, "xext", "include", .{});
+        lazyDepIncludePath(lib, "usb", "libusb", .{});
+        lazyDepIncludePath(lib, "xi", "include", .{});
+        lazyDepIncludePath(lib, "xfixes", "include", .{});
+        lazyDepIncludePath(lib, "xrandr", "include", .{});
+        lazyDepIncludePath(lib, "xrender", "include", .{});
+        lazyDepIncludePath(lib, "xscrnsaver", "include", .{});
+        lazyDepIncludePath(lib, "jack2", "common", .{});
+        lazyDepIncludePath(lib, "sndio", "libsndio", .{});
+        lazyDepIncludePath(lib, "decor", "src", .{});
+        lazyDepIncludePath(lib, "mesa", "include", .{});
+        lazyDepIncludePath(lib, "mesa", "src/gbm/main", .{});
+        lazyDepIncludePath(lib, "thai", "include", .{});
+        lazyDepIncludePath(lib, "ibus", "src", .{});
 
         // Provide vendored headers that don't require any special handling
+        lib.root_module.addIncludePath(b.path("deps/wayland/protocols"));
         lib.root_module.addIncludePath(b.path("deps/xcb/include"));
-        lib.root_module.addIncludePath(b.path("deps/udev/include"));
     }
 
     // Add the platform specific SDL sources
@@ -523,11 +527,11 @@ pub fn build(
     //
     // Dynamic library versions are from Steam Linux Runtime 3.0 Sniper unless otherwise noted:
     // https://gitlab.steamos.cloud/steamrt/steamrt/-/tree/steamrt/sniper
-    const libdecor_version_string = build_zon.dependencies.decor.upstream_version;
+    const libdecor_version_string = build_zon.dependencies.decor.version;
     const libdecor_version = comptime std.SemanticVersion.parse(libdecor_version_string) catch unreachable;
-    const xkbcommon_version_string = build_zon.dependencies.xkbcommon.upstream_version;
+    const xkbcommon_version_string = build_zon.dependencies.xkbcommon.version;
     const xkbcommon_version = comptime std.SemanticVersion.parse(xkbcommon_version_string) catch unreachable;
-    const have_sigtimedwait: i64 = if (target.os.tag == .openbsd) 0 else 1;
+    const have_sigtimedwait: i64 = if (target.result.os.tag == .openbsd) 0 else 1;
     build_config_h.addValues(.{
         .HAVE_GCC_ATOMICS = 1,
 
@@ -876,20 +880,25 @@ fn formatDynamic(comptime name: []const u8) []const u8 {
     return std.fmt.comptimePrint("\"{s}\"", .{name});
 }
 
-// https://github.com/allyourcodebase/SDL/issues/44
-fn autoconfFileShim(path: std.Build.LazyPath) std.Build.Step.ConfigHeader.Style {
-    return if (@hasField(std.Build.Step.ConfigHeader.Style, "autoconf_at")) .{
-        .autoconf_at = path,
-    } else if (@hasField(std.Build.Step.ConfigHeader.Style, "autoconf_file")) .{
-        .autoconf_file = path,
-    } else unreachable;
+/// Fetch a lazy dependency, unless provided via `-fsys`. SDL's linux dependencies are header only
+/// so if they're provided by `-fsys` the caller doesn't need to take any other actions.
+fn lazyDependency(
+    step: *std.Build.Step,
+    name: []const u8,
+    args: anytype,
+) ?*std.Build.Dependency {
+    if (step.owner.systemIntegrationOption(name, .{})) return null;
+    return step.owner.dependencyStep(step, name, args);
 }
 
-// https://github.com/allyourcodebase/SDL/issues/44
-fn autoconfHeaderShim(path: std.Build.LazyPath) std.Build.Step.ConfigHeader.Style {
-    return if (@hasField(std.Build.Step.ConfigHeader.Style, "autoconf_header")) .{
-        .autoconf_header = path,
-    } else if (@hasField(std.Build.Step.ConfigHeader.Style, "autoconf_undef")) .{
-        .autoconf_undef = path,
-    } else unreachable;
+/// Adds an include path via `lazyDependency`, unless provided via `-fsys`.
+fn lazyDepIncludePath(
+    lib: *std.Build.Step.Compile,
+    name: []const u8,
+    sub_path: []const u8,
+    args: anytype,
+) void {
+    if (lazyDependency(&lib.step, name, args)) |dep| {
+        lib.root_module.addIncludePath(dep.path(sub_path));
+    }
 }

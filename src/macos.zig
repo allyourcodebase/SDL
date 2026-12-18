@@ -7,13 +7,12 @@ const AllDrivers = root.Drivers;
 
 pub fn build(
     b: *std.Build,
-    target: std.Target,
+    _: std.Build.ResolvedTarget,
+    _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
     paths: root.SystemPaths,
 ) void {
-    _ = target;
-
     const upstream = b.dependency("sdl", .{});
 
     if (paths.include) |p| lib.root_module.addSystemIncludePath(p);
