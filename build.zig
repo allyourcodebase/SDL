@@ -159,7 +159,14 @@ pub fn build(b: *std.Build) !void {
     // Add the Wayland scanner step
     linux.addWaylandScannerStep(b);
 
-    // Translate the SDL headers and export them as a Zig module
+    // Translate the SDL headers and export them as a Zig module.
+    //
+    // A typical build system port should let the user do this for themselves. This allows the user
+    // to customize the translation options, and potentially translate multiple packages at once.
+    //
+    // We provide a translation here for convenience since the setup is a little more involved than
+    // just passing the headers to translate C, and SDL is typically a shallow dependency. You are
+    // free to ignore this module and translate it yourself if you'd like more control.
     const translate_c = b.dependency("translate_c", .{});
     const translator: Translator = .init(b, translate_c, .{
         .c_source_file = b.path("src/sdl.h"),
