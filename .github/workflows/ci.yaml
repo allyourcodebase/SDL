@@ -27,18 +27,11 @@ jobs:
         with:
           version: ${{ matrix.zig-version }}
 
-      - name: Workaround Zig 0.16.0 ZIP unpack failure
-        # https://codeberg.org/ziglang/zig/issues/31964
-        shell: bash
-        run: mkdir -p "${ZIG_GLOBAL_CACHE_DIR}/tmp"
-
       - name: Check Formatting
         if: runner.os != 'Windows' # zig fmt failing on Windows CI, unclear why
         run: zig fmt --ast-check --check .
 
       - name: Build for Windows
-        # See issue #40
-        if: matrix.zig-version != 'master'
         run: |
           zig build example -Dtarget=x86_64-windows-gnu --summary all
           zig build example -Dtarget=x86_64-windows-gnu --summary all -DSDL_MAIN_USE_CALLBACKS
@@ -62,3 +55,16 @@ jobs:
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dlibrary_path="$SDK/usr/lib" -Dframework_path="$SDK/System/Library/Frameworks" --summary all
           zig build -Dtarget=aarch64-ios -Dinclude_path="$SDK/usr/include" -Dlibrary_path="$SDK/usr/lib" -Dframework_path="$SDK/System/Library/Frameworks" --summary all -DSDL_MAIN_USE_CALLBACKS
+
+      - name: Setup Emscripten
+        if: runner.os == 'Linux'
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 6.0.12
+
+      - name: Build for Emscripten
+        if: runner.os == 'Linux'
+        # The Emscripten sysroot is not bundled with Zig, and emsdk only populates it on first use.
+        run: |
+          embuilder build sysroot
+          zig build example -Dtarget=wasm32-emscripten -Dinclude_path="$(em-config CACHE)/sysroot/include" --summary all

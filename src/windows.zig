@@ -9,6 +9,7 @@ pub fn build(
     optimize: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
+    _: root.SystemPaths,
 ) void {
     const upstream = b.dependency("sdl", .{});
 
@@ -28,7 +29,8 @@ pub fn build(
 
     // Add the platform specific sources
     lib.root_module.addCSourceFiles(.{
-        .files = &sources.windows,
+        .files = &(sources.windows ++
+            sources.main_callbacks_generic),
         .root = upstream.path("src"),
         .flags = root.flags,
     });
@@ -38,7 +40,7 @@ pub fn build(
         const rc = @import("rc");
         const rc_dep = b.dependency("rc", .{});
         const rc_compiler: rc.Compiler = .init(b, rc_dep, .{
-            .rc_files = &.{ upstream.path("src/core/windows/version.rc") },
+            .rc_files = &.{upstream.path("src/core/windows/version.rc")},
             .target = target,
             .optimize = optimize,
         });

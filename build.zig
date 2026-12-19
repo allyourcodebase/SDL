@@ -4,6 +4,7 @@ const windows = @import("src/windows.zig");
 const macos = @import("src/macos.zig");
 const ios = @import("src/ios.zig");
 const android = @import("src/android.zig");
+const emscripten = @import("src/emscripten.zig");
 const build_zon = @import("build.zig.zon");
 const Translator = @import("translate_c").Translator;
 
@@ -15,6 +16,8 @@ pub const flags = &.{
     "-fno-strict-aliasing",
     "-fvisibility=hidden",
     "-DUSING_GENERATED_CONFIG_H",
+    "-fno-exceptions",
+    "-fno-rtti",
 };
 
 pub const SystemPaths = struct {
@@ -75,6 +78,11 @@ pub fn build(b: *std.Build) !void {
         "SDL_MAIN_USE_CALLBACKS",
         "Use SDL's callack interface. Defaults to false.",
     ) orelse false;
+    const sdl_main_handled = b.option(
+        bool,
+        "SDL_MAIN_HANDLED",
+        "Use Zig's main function. Defaults to true.",
+    ) orelse true;
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
@@ -104,6 +112,7 @@ pub fn build(b: *std.Build) !void {
     }
     lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
     if (sdl_main_use_callbacks) lib.root_module.addCMacro("SDL_MAIN_USE_CALLBACKS", "1");
+    if (sdl_main_handled) lib.root_module.addCMacro("SDL_MAIN_HANDLED", "1");
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -148,10 +157,11 @@ pub fn build(b: *std.Build) !void {
             .linux => if (target.result.abi.isAndroid())
                 android.build(b, target, optimize, lib, build_config_h, system_paths)
             else
-                linux.build(b, target, optimize, lib, build_config_h),
-            .windows => windows.build(b, target, optimize, lib, build_config_h),
+                linux.build(b, target, optimize, lib, build_config_h, system_paths),
+            .windows => windows.build(b, target, optimize, lib, build_config_h, system_paths),
             .macos => macos.build(b, target, optimize, lib, build_config_h, system_paths),
             .ios => ios.build(b, target, optimize, lib, build_config_h, system_paths),
+            .emscripten => emscripten.build(b, target, optimize, lib, build_config_h, system_paths),
             else => @panic("target has no default config"),
         }
     }
@@ -180,6 +190,7 @@ pub fn build(b: *std.Build) !void {
     } else {
         translator.defineCMacro("SDL_MAIN_NOIMPL", "1");
     }
+    if (sdl_main_handled) translator.defineCMacro("SDL_MAIN_HANDLED", "1");
     translator.addIncludePath(upstream.path("include"));
     translator.addIncludePath(upstream.path("src/video/khronos"));
     if (system_paths.include) |p| translator.addSystemIncludePath(p);
@@ -190,24 +201,69 @@ pub fn build(b: *std.Build) !void {
     if (system_paths.library) |p| module.addLibraryPath(p);
     module.linkLibrary(lib);
 
-    // Add the example
-    const example = b.addExecutable(.{
-        .name = "example",
-        .root_module = b.createModule(.{
-            .root_source_file = if (sdl_main_use_callbacks)
-                b.path("src/example_main_callbacks.zig")
-            else
-                b.path("src/example.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    });
-    example.root_module.addImport("sdl3", module);
-
     const build_example_step = b.step("example", "Build the example app");
-    build_example_step.dependOn(&example.step);
-
-    const run_example = b.addRunArtifact(example);
     const run_step = b.step("run-example", "Run the example app");
-    run_step.dependOn(&run_example.step);
+    if (target.result.os.tag == .emscripten) {
+        // Check that we're configured correctly for the emscripten example
+        if (!sdl_main_use_callbacks) {
+            std.process.fatal("emscripten example requires -DSDL_MAIN_USE_CALLBACKS", .{});
+        }
+        if (!sdl_main_handled) {
+            std.process.fatal("emscripten example requires -DSDL_MAIN_HANDLED", .{});
+        }
+
+        // Zig can't link Emscripten executables, so build the example as a static library and
+        // link it with `emcc`, which also generates the JavaScript and HTML needed to run it.
+        const example = b.addLibrary(.{
+            .name = "example",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("src/example_main_callbacks.zig"),
+                .target = target,
+                .optimize = optimize,
+                .link_libc = true,
+            }),
+        });
+        example.root_module.addImport("sdl3", module);
+
+        const emcc = b.addSystemCommand(&.{ "emcc", "-sALLOW_MEMORY_GROWTH" });
+        switch (target.result.cpu.arch) {
+            .wasm32 => emcc.addArg("--target=wasm32"),
+            .wasm64 => emcc.addArg("--target=wasm64"),
+            else => std.process.fatal(
+                "unsupported emscripten arch: {t}",
+                .{target.result.cpu.arch},
+            ),
+        }
+        emcc.addArtifactArg(example);
+        emcc.addArtifactArg(lib);
+        const html = emcc.addPrefixedOutputFileArg("-o", "example.html");
+
+        const install_example = b.addInstallDirectory(.{
+            .source_dir = html.dirname(),
+            .install_dir = .prefix,
+            .install_subdir = "web",
+        });
+        build_example_step.dependOn(&install_example.step);
+
+        const run_example = b.addSystemCommand(&.{"emrun"});
+        run_example.addFileArg(html);
+        run_step.dependOn(&run_example.step);
+    } else {
+        const example = b.addExecutable(.{
+            .name = "example",
+            .root_module = b.createModule(.{
+                .root_source_file = if (sdl_main_use_callbacks)
+                    b.path("src/example_main_callbacks.zig")
+                else
+                    b.path("src/example.zig"),
+                .target = target,
+                .optimize = optimize,
+            }),
+        });
+        example.root_module.addImport("sdl3", module);
+        build_example_step.dependOn(&example.step);
+
+        const run_example = b.addRunArtifact(example);
+        run_step.dependOn(&run_example.step);
+    }
 }
