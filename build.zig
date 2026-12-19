@@ -16,6 +16,8 @@ pub const flags = &.{
     "-fno-strict-aliasing",
     "-fvisibility=hidden",
     "-DUSING_GENERATED_CONFIG_H",
+    "-fno-exceptions",
+    "-fno-rtti",
 };
 
 pub const SystemPaths = struct {
@@ -53,12 +55,6 @@ pub fn build(b: *std.Build) !void {
         ,
     ) orelse .static;
 
-    // Upstream doesn't support building SDL as a shared library for Emscripten
-    if (target.result.os.tag == .emscripten and linkage == .dynamic) {
-        std.log.err("'-Dlinkage=dynamic' is not supported when building SDL for Emscripten", .{});
-        std.process.exit(1);
-    }
-
     const system_paths: SystemPaths = .{
         .include = b.option(
             std.Build.LazyPath,
@@ -82,6 +78,11 @@ pub fn build(b: *std.Build) !void {
         "SDL_MAIN_USE_CALLBACKS",
         "Use SDL's callack interface. Defaults to false.",
     ) orelse false;
+    const sdl_main_handled = b.option(
+        bool,
+        "SDL_MAIN_HANDLED",
+        "Use Zig's main function. Defaults to true.",
+    ) orelse true;
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
@@ -111,6 +112,7 @@ pub fn build(b: *std.Build) !void {
     }
     lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
     if (sdl_main_use_callbacks) lib.root_module.addCMacro("SDL_MAIN_USE_CALLBACKS", "1");
+    if (sdl_main_handled) lib.root_module.addCMacro("SDL_MAIN_HANDLED", "1");
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -125,15 +127,6 @@ pub fn build(b: *std.Build) !void {
         .root = upstream.path("src"),
         .flags = flags,
     });
-
-    // Emscripten provides its own main callbacks implementation
-    if (target.result.os.tag != .emscripten) {
-        lib.root_module.addCSourceFiles(.{
-            .files = &sources.main_callbacks_generic,
-            .root = upstream.path("src"),
-            .flags = flags,
-        });
-    }
 
     if (default_target_config) {
         const build_config_h = b.addConfigHeader(.{
@@ -197,6 +190,7 @@ pub fn build(b: *std.Build) !void {
     } else {
         translator.defineCMacro("SDL_MAIN_NOIMPL", "1");
     }
+    if (sdl_main_handled) translator.defineCMacro("SDL_MAIN_HANDLED", "1");
     translator.addIncludePath(upstream.path("include"));
     translator.addIncludePath(upstream.path("src/video/khronos"));
     if (system_paths.include) |p| translator.addSystemIncludePath(p);
@@ -208,37 +202,20 @@ pub fn build(b: *std.Build) !void {
     module.linkLibrary(lib);
 
     const build_example_step = b.step("example", "Build the example app");
-    const run_step = b.step("run-example", "Run the example app");
+    const run_example_step = b.step("run-example", "Run the example app");
+
     if (target.result.os.tag == .emscripten) {
-        // Zig can't link Emscripten executables, so build the example as a static library and
-        // link it with `emcc`, which also generates the JavaScript and HTML needed to run it.
-        const example = b.addLibrary(.{
-            .name = "example",
-            .root_module = b.createModule(.{
-                .root_source_file = b.path("src/example.zig"),
-                .target = target,
-                .optimize = optimize,
-                .link_libc = true,
-            }),
+        emscripten.example(.{
+            .build = b,
+            .sdl3_lib = lib,
+            .sdl3_mod = module,
+            .sdl_main_use_callbacks = sdl_main_use_callbacks,
+            .sdl_main_handled = sdl_main_handled,
+            .target = target,
+            .optimize = optimize,
+            .build_example_step = build_example_step,
+            .run_example_step = run_example_step,
         });
-        example.root_module.addImport("sdl3", module);
-
-        const emcc = b.addSystemCommand(&.{ "emcc", "-sALLOW_MEMORY_GROWTH" });
-        emcc.addArtifactArg(example);
-        emcc.addArtifactArg(lib);
-        const html = emcc.addPrefixedOutputFileArg("-o", "example.html");
-
-        // `emcc` writes the `.js` and `.wasm` files next to the `.html` file
-        const install_example = b.addInstallDirectory(.{
-            .source_dir = html.dirname(),
-            .install_dir = .prefix,
-            .install_subdir = "web",
-        });
-        build_example_step.dependOn(&install_example.step);
-
-        const run_example = b.addSystemCommand(&.{"emrun"});
-        run_example.addFileArg(html);
-        run_step.dependOn(&run_example.step);
     } else {
         const example = b.addExecutable(.{
             .name = "example",
@@ -255,6 +232,6 @@ pub fn build(b: *std.Build) !void {
         build_example_step.dependOn(&example.step);
 
         const run_example = b.addRunArtifact(example);
-        run_step.dependOn(&run_example.step);
+        run_example_step.dependOn(&run_example.step);
     }
 }

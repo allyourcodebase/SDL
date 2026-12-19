@@ -10,6 +10,8 @@ pub fn main(init: std.process.Init) void {
     comptime std.debug.assert(!@hasDecl(sdl, "SDL_MAIN_USE_CALLBACKS"));
 
     // Initialize SDL
+    sdl.SDL_SetLogPriorities(sdl.SDL_LOG_PRIORITY_TRACE);
+    sdl.SDL_SetLogOutputFunction(&FormatSdlLog.callback, null);
     if (!sdl.SDL_Init(sdl.SDL_INIT_VIDEO)) {
         std.debug.panic("{s}", .{sdl.SDL_GetError()});
     }
@@ -32,6 +34,10 @@ pub fn main(init: std.process.Init) void {
     }
     defer sdl.SDL_DestroyWindow(window);
     defer sdl.SDL_DestroyRenderer(renderer);
+
+    if (!sdl.SDL_SetRenderVSync(renderer, 1)) {
+        std.debug.panic("{s}", .{sdl.SDL_GetError()});
+    }
 
     // Main loop
     while (true) {
@@ -61,3 +67,71 @@ pub fn main(init: std.process.Init) void {
         }
     }
 }
+
+const FormatSdlLog = struct {
+    category: c_int,
+    message: [*:0]const u8,
+
+    pub fn format(self: @This(), writer: *Io.Writer) Io.Writer.Error!void {
+        switch (self.category) {
+            sdl.SDL_LOG_CATEGORY_APPLICATION => try writer.writeAll("application: "),
+            sdl.SDL_LOG_CATEGORY_ERROR => try writer.writeAll("error: "),
+            sdl.SDL_LOG_CATEGORY_ASSERT => try writer.writeAll("assert: "),
+            sdl.SDL_LOG_CATEGORY_SYSTEM => try writer.writeAll("system: "),
+            sdl.SDL_LOG_CATEGORY_AUDIO => try writer.writeAll("audio: "),
+            sdl.SDL_LOG_CATEGORY_VIDEO => try writer.writeAll("video: "),
+            sdl.SDL_LOG_CATEGORY_RENDER => try writer.writeAll("render: "),
+            sdl.SDL_LOG_CATEGORY_INPUT => try writer.writeAll("input: "),
+            sdl.SDL_LOG_CATEGORY_TEST => try writer.writeAll("test: "),
+            sdl.SDL_LOG_CATEGORY_GPU => try writer.writeAll("gpu: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED2 => try writer.writeAll("reserved2: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED3 => try writer.writeAll("reserved3: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED4 => try writer.writeAll("reserved4: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED5 => try writer.writeAll("reserved5: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED6 => try writer.writeAll("reserved6: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED7 => try writer.writeAll("reserved7: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED8 => try writer.writeAll("reserved8: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED9 => try writer.writeAll("reserved9: "),
+            sdl.SDL_LOG_CATEGORY_RESERVED10 => try writer.writeAll("reserved10: "),
+            else => try writer.print("custom[{}]: ", .{self.category}),
+        }
+
+        try writer.print("{s}", .{self.message});
+    }
+
+    fn callback(
+        userdata: ?*anyopaque,
+        category: c_int,
+        priority: sdl.SDL_LogPriority,
+        message: [*c]const u8,
+    ) callconv(.c) void {
+        _ = userdata;
+        const log = std.log.scoped(.sdl);
+
+        const level: std.log.Level = switch (priority) {
+            sdl.SDL_LOG_PRIORITY_INVALID => .err,
+            sdl.SDL_LOG_PRIORITY_TRACE => .debug,
+            sdl.SDL_LOG_PRIORITY_VERBOSE => .debug,
+            sdl.SDL_LOG_PRIORITY_DEBUG => .debug,
+            sdl.SDL_LOG_PRIORITY_INFO => .info,
+            sdl.SDL_LOG_PRIORITY_WARN => .warn,
+            sdl.SDL_LOG_PRIORITY_ERROR => .err,
+            sdl.SDL_LOG_PRIORITY_CRITICAL => .err,
+            else => b: {
+                log.err("unknown priority {}", .{priority});
+                break :b .err;
+            },
+        };
+
+        const msg: FormatSdlLog = .{
+            .message = message,
+            .category = category,
+        };
+        switch (level) {
+            .err => log.err("{f}", .{msg}),
+            .warn => log.warn("{f}", .{msg}),
+            .info => log.info("{f}", .{msg}),
+            .debug => log.debug("{f}", .{msg}),
+        }
+    }
+};

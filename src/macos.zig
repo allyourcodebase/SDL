@@ -42,7 +42,13 @@ pub fn build(
     // Add the platform specific sources
     const objc_flags = root.flags.* ++ [_][]const u8{"-fobjc-arc"};
     lib.root_module.addCSourceFiles(.{
-        .files = &(sources.cocoa ++ sources.apple ++ sources.darwin ++ sources.mac ++ sources.unix ++ sources.pthread),
+        .files = &(sources.cocoa ++
+            sources.apple ++
+            sources.darwin ++
+            sources.mac ++
+            sources.unix ++
+            sources.pthread ++
+            sources.main_callbacks_generic),
         .root = upstream.path("src"),
         .flags = &objc_flags,
     });

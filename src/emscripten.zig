@@ -14,6 +14,14 @@ pub fn build(
 
     const sdl = b.dependency("sdl", .{});
 
+    // Upstream doesn't support building SDL as a shared library for Emscripten
+    if (lib.linkage == .dynamic) {
+        std.process.fatal(
+            "'-Dlinkage=dynamic' is not supported when building SDL for Emscripten",
+            .{},
+        );
+    }
+
     // The Emscripten sysroot is not bundled with Zig; it's provided by emsdk and populated the
     // first time `emcc` runs.
     const include_path = root.SystemPaths.printMissingSystemPathOption(
@@ -23,18 +31,9 @@ pub fn build(
     );
     lib.root_module.addSystemIncludePath(include_path);
 
-    // Zig's UBSan runtime can't be built for Emscripten, and the final link is done by `emcc`
-    // which doesn't provide it by default, so trap on undefined behavior instead of calling into a
-    // runtime. Other optimize modes don't sanitize C code by default.
-    switch (lib.root_module.optimize orelse std.builtin.OptimizeMode.Debug) {
-        .Debug, .ReleaseSafe => lib.root_module.sanitize_c = .trap,
-        .ReleaseFast, .ReleaseSmall => {},
-    }
-
     // Add the platform specific sources. Threads are disabled by default on Emscripten (enabling
     // them requires `-pthread` and cross-origin isolation), so only the generic thread stubs are
     // needed.
-    lib.root_module.addCMacro("GL_GLEXT_PROTOTYPES", "1");
     lib.root_module.addCSourceFiles(.{
         // The core/video/audio/sensor/camera Emscripten sources live in the generic group that
         // build.zig already compiles for every target; listing them here too duplicates them.
@@ -280,4 +279,98 @@ pub fn build(
         .SDL_IPHONE_LAUNCHSCREEN = 0,
         .SDL_EMSCRIPTEN_PERSISTENT_PATH_STRING = "",
     });
+}
+
+pub fn example(options: struct {
+    build: *std.Build,
+    sdl3_mod: *std.Build.Module,
+    sdl3_lib: *std.Build.Step.Compile,
+    sdl_main_use_callbacks: bool,
+    sdl_main_handled: bool,
+    target: std.Build.ResolvedTarget,
+    optimize: std.lang.Optimize,
+    build_example_step: *std.Build.Step,
+    run_example_step: *std.Build.Step,
+}) void {
+    const b = options.build;
+
+    // Check that we're configured correctly for the emscripten example
+    if (!options.sdl_main_use_callbacks) {
+        std.process.fatal("emscripten example requires -DSDL_MAIN_USE_CALLBACKS", .{});
+    }
+    if (!options.sdl_main_handled) {
+        std.process.fatal("emscripten example requires -DSDL_MAIN_HANDLED", .{});
+    }
+
+    // Zig can't link Emscripten executables, so build the example as a static library and
+    // link it with `emcc`, which also generates the JavaScript and HTML needed to run it.
+    const lib = b.addLibrary(.{
+        .name = "example",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/example_main_callbacks.zig"),
+            .target = options.target,
+            .optimize = options.optimize,
+        }),
+    });
+    lib.root_module.addImport("sdl3", options.sdl3_mod);
+
+    // Consider also setting "--profiling" to build with profiling information!
+    const emcc = b.addSystemCommand(&.{ "emcc", "-sALLOW_MEMORY_GROWTH" });
+
+    // Set target flags
+    switch (options.target.result.cpu.arch) {
+        .wasm32 => emcc.addArg("--target=wasm32"),
+        .wasm64 => emcc.addArg("--target=wasm64"),
+        else => std.process.fatal(
+            "unsupported emscripten arch: {t}",
+            .{options.target.result.cpu.arch},
+        ),
+    }
+
+    // Set optimization flags
+    if (options.optimize.runtimeSafety()) {
+        emcc.addArg("-fsanitize=undefined");
+        emcc.addArg("-fsanitize=null");
+        if (options.optimize != .debug) emcc.addArg("-fsanitize-minimal-runtime");
+    }
+
+    if (options.optimize == .debug) {
+        emcc.addArg("-g");
+        emcc.addArg("--profiling");
+    } else {
+        emcc.addArg("-flto");
+        emcc.addArg("-sEVAL_CTORS");
+        emcc.addArg("--closure 1");
+    }
+
+    switch (options.optimize) {
+        .debug => emcc.addArg("-O0"),
+        .safe => emcc.addArg("-O3"),
+        .fast => emcc.addArg("-O3"),
+        .small => emcc.addArg("-Os"),
+    }
+
+    // Setup log output
+    emcc.addArg("--pre-js");
+    emcc.addFileArg(b.addWriteFiles().add("preamble.js",
+        \\Module['printErr'] ??= Module['print'];
+        \\Module['preRun'] = () => ENV['NO_COLOR'] = '1';
+        \\
+    ));
+
+    emcc.addArtifactArg(lib);
+    emcc.addArtifactArg(options.sdl3_lib);
+
+    const html = emcc.addPrefixedOutputFileArg("-o", "index.html");
+
+    const install_example = b.addInstallDirectory(.{
+        .source_dir = html.dirname(),
+        .install_dir = .prefix,
+        .install_subdir = "www/example",
+    });
+    options.build_example_step.dependOn(&install_example.step);
+
+    const run_example = b.addSystemCommand(&.{"emrun"});
+    run_example.addFileArg(html);
+    options.run_example_step.dependOn(&run_example.step);
 }

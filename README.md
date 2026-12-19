@@ -56,6 +56,8 @@ zig build run-example
 
 This should produce a window with a pulsing gradient.
 
+### Emscripten Example
+
 For Emscripten, the example is linked with `emcc` into `zig-out/web`, and `run-example` opens it in
 your browser with `emrun`. Both need to be on your `PATH`, e.g. by sourcing `emsdk_env.sh`. On a
 fresh emsdk install, the sysroot headers must be generated before the first build:
@@ -145,10 +147,10 @@ money somehow. In those cases, instructions are provided on how to obtain the SD
       file an issue!
   - Pass the following options, either on the command line or into `b.dependency`:
     - `-Dinclude_path=$SDK/toolchains/llvm/prebuilt/$HOST/sysroot/usr/include`
-- [x] Emscripten (the Emscripten sysroot is not bundled with Zig; pass
-      `-Dinclude_path=$(em-config CACHE)/sysroot/include` with
-      [emsdk](https://emscripten.org/docs/getting_started/downloads.html) activated, static linkage
-      only)
+- [x] Emscripten
+  - Install [emscripten](https://emscripten.org/docs/getting_started/downloads.html)
+  - Then pass the following options, either on the command line or into `b.dependency`:
+    - `-Dinclude_path=$(em-config CACHE)/sysroot/include`
 - [ ] [Consoles (help wanted!)](https://github.com/allyourcodebase/SDL/issues/6)
 
 You can override the default target configuration by setting `default_target_config` to `false`, and
