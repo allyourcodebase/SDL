@@ -1,19 +1,21 @@
 const std = @import("std");
 const sdl = @import("sdl3");
 
-// main is provided by SDL_main.h, which calls the SDL_App* callbacks below
-pub extern fn main(argc: c_int, argv: [*c][*c]u8) c_int;
+pub fn main() u8 {
+    return @intCast(sdl.SDL_EnterAppMainCallbacks(0, null, init, appIterate, appEvent, appQuit));
+}
 
 var window: ?*sdl.SDL_Window = null;
 var renderer: ?*sdl.SDL_Renderer = null;
 
-export fn SDL_AppInit(appstate: ?*?*anyopaque, argc: c_int, argv: [*c][*c]u8) sdl.SDL_AppResult {
+export fn init(appstate: ?*?*anyopaque, argc: c_int, argv: [*c][*c]u8) sdl.SDL_AppResult {
     _ = appstate;
     _ = argc;
     _ = argv;
 
     std.log.info("SDL_MAIN_USE_CALLBACKS = true", .{});
     comptime std.debug.assert(@hasDecl(sdl, "SDL_MAIN_USE_CALLBACKS"));
+    comptime std.debug.assert(@hasDecl(sdl, "SDL_MAIN_HANDLED"));
 
     // Initialize SDL
     if (!sdl.SDL_Init(sdl.SDL_INIT_VIDEO)) {
@@ -37,7 +39,7 @@ export fn SDL_AppInit(appstate: ?*?*anyopaque, argc: c_int, argv: [*c][*c]u8) sd
     return sdl.SDL_APP_CONTINUE;
 }
 
-export fn SDL_AppEvent(appstate: ?*anyopaque, event: ?*sdl.SDL_Event) sdl.SDL_AppResult {
+export fn appEvent(appstate: ?*anyopaque, event: ?*sdl.SDL_Event) sdl.SDL_AppResult {
     _ = appstate;
 
     if (event.?.type == sdl.SDL_EVENT_QUIT) {
@@ -46,7 +48,7 @@ export fn SDL_AppEvent(appstate: ?*anyopaque, event: ?*sdl.SDL_Event) sdl.SDL_Ap
     return sdl.SDL_APP_CONTINUE;
 }
 
-export fn SDL_AppIterate(appstate: ?*anyopaque) sdl.SDL_AppResult {
+export fn appIterate(appstate: ?*anyopaque) sdl.SDL_AppResult {
     _ = appstate;
 
     // Update the background color
@@ -68,7 +70,7 @@ export fn SDL_AppIterate(appstate: ?*anyopaque) sdl.SDL_AppResult {
     return sdl.SDL_APP_CONTINUE;
 }
 
-export fn SDL_AppQuit(appstate: ?*anyopaque, result: sdl.SDL_AppResult) void {
+export fn appQuit(appstate: ?*anyopaque, result: sdl.SDL_AppResult) void {
     _ = appstate;
     _ = result;
 }

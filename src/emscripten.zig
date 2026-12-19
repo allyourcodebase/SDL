@@ -5,7 +5,7 @@ const root = @import("../build.zig");
 pub fn build(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
-    _: std.lang.Optimize,
+    optimize: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
     paths: root.SystemPaths,
@@ -13,6 +13,14 @@ pub fn build(
     _ = target;
 
     const sdl = b.dependency("sdl", .{});
+
+    // Upstream doesn't support building SDL as a shared library for Emscripten
+    if (lib.linkage == .dynamic) {
+        std.process.fatal(
+            "'-Dlinkage=dynamic' is not supported when building SDL for Emscripten",
+            .{},
+        );
+    }
 
     // The Emscripten sysroot is not bundled with Zig; it's provided by emsdk and populated the
     // first time `emcc` runs.
@@ -23,18 +31,16 @@ pub fn build(
     );
     lib.root_module.addSystemIncludePath(include_path);
 
-    // Zig's UBSan runtime can't be built for Emscripten, and the final link is done by `emcc`
-    // which doesn't provide it by default, so trap on undefined behavior instead of calling into a
-    // runtime. Other optimize modes don't sanitize C code by default.
-    switch (lib.root_module.optimize orelse std.builtin.OptimizeMode.Debug) {
-        .Debug, .ReleaseSafe => lib.root_module.sanitize_c = .trap,
-        .ReleaseFast, .ReleaseSmall => {},
-    }
+    // https://codeberg.org/ziglang/zig/issues/38076
+    if (lib.root_module.sanitize_c == null) switch (optimize) {
+        .debug, .safe => lib.root_module.sanitize_c = .trap,
+        .small, .fast => {},
+    };
 
     // Add the platform specific sources. Threads are disabled by default on Emscripten (enabling
     // them requires `-pthread` and cross-origin isolation), so only the generic thread stubs are
     // needed.
-    lib.root_module.addCMacro("GL_GLEXT_PROTOTYPES", "1");
+    // lib.root_module.addCMacro("GL_GLEXT_PROTOTYPES", "1");
     lib.root_module.addCSourceFiles(.{
         // The core/video/audio/sensor/camera Emscripten sources live in the generic group that
         // build.zig already compiles for every target; listing them here too duplicates them.
