@@ -4,6 +4,7 @@ const windows = @import("src/windows.zig");
 const macos = @import("src/macos.zig");
 const ios = @import("src/ios.zig");
 const android = @import("src/android.zig");
+const emscripten = @import("src/emscripten.zig");
 const build_zon = @import("build.zig.zon");
 const Translator = @import("translate_c").Translator;
 
@@ -15,6 +16,8 @@ pub const flags = &.{
     "-fno-strict-aliasing",
     "-fvisibility=hidden",
     "-DUSING_GENERATED_CONFIG_H",
+    "-fno-exceptions",
+    "-fno-rtti",
 };
 
 pub const SystemPaths = struct {
@@ -75,6 +78,11 @@ pub fn build(b: *std.Build) !void {
         "SDL_MAIN_USE_CALLBACKS",
         "Use SDL's callack interface. Defaults to false.",
     ) orelse false;
+    const sdl_main_handled = b.option(
+        bool,
+        "SDL_MAIN_HANDLED",
+        "Use Zig's main function. Defaults to true.",
+    ) orelse true;
 
     // Get the SO version. This is the same as the SDL version, but the major version is elided
     // since it's baked into the name. This mirrors the official build process.
@@ -104,6 +112,7 @@ pub fn build(b: *std.Build) !void {
     }
     lib.root_module.addCMacro("SDL_VENDOR_INFO", sdl_vendor_info);
     if (sdl_main_use_callbacks) lib.root_module.addCMacro("SDL_MAIN_USE_CALLBACKS", "1");
+    if (sdl_main_handled) lib.root_module.addCMacro("SDL_MAIN_HANDLED", "1");
     lib.installHeadersDirectory(upstream.path("include/SDL3"), "SDL3", .{});
     b.installArtifact(lib);
 
@@ -148,10 +157,11 @@ pub fn build(b: *std.Build) !void {
             .linux => if (target.result.abi.isAndroid())
                 android.build(b, target, optimize, lib, build_config_h, system_paths)
             else
-                linux.build(b, target, optimize, lib, build_config_h),
-            .windows => windows.build(b, target, optimize, lib, build_config_h),
+                linux.build(b, target, optimize, lib, build_config_h, system_paths),
+            .windows => windows.build(b, target, optimize, lib, build_config_h, system_paths),
             .macos => macos.build(b, target, optimize, lib, build_config_h, system_paths),
             .ios => ios.build(b, target, optimize, lib, build_config_h, system_paths),
+            .emscripten => emscripten.build(b, target, optimize, lib, build_config_h, system_paths),
             else => @panic("target has no default config"),
         }
     }
@@ -180,6 +190,7 @@ pub fn build(b: *std.Build) !void {
     } else {
         translator.defineCMacro("SDL_MAIN_NOIMPL", "1");
     }
+    if (sdl_main_handled) translator.defineCMacro("SDL_MAIN_HANDLED", "1");
     translator.addIncludePath(upstream.path("include"));
     translator.addIncludePath(upstream.path("src/video/khronos"));
     if (system_paths.include) |p| translator.addSystemIncludePath(p);
@@ -190,24 +201,37 @@ pub fn build(b: *std.Build) !void {
     if (system_paths.library) |p| module.addLibraryPath(p);
     module.linkLibrary(lib);
 
-    // Add the example
-    const example = b.addExecutable(.{
-        .name = "example",
-        .root_module = b.createModule(.{
-            .root_source_file = if (sdl_main_use_callbacks)
-                b.path("src/example_main_callbacks.zig")
-            else
-                b.path("src/example.zig"),
+    const build_example_step = b.step("example", "Build the example app");
+    const run_example_step = b.step("run-example", "Run the example app");
+
+    if (target.result.os.tag == .emscripten) {
+        emscripten.example(.{
+            .build = b,
+            .sdl3_lib = lib,
+            .sdl3_mod = module,
+            .sdl_main_use_callbacks = sdl_main_use_callbacks,
+            .sdl_main_handled = sdl_main_handled,
             .target = target,
             .optimize = optimize,
-        }),
-    });
-    example.root_module.addImport("sdl3", module);
+            .build_example_step = build_example_step,
+            .run_example_step = run_example_step,
+        });
+    } else {
+        const example = b.addExecutable(.{
+            .name = "example",
+            .root_module = b.createModule(.{
+                .root_source_file = if (sdl_main_use_callbacks)
+                    b.path("src/example_main_callbacks.zig")
+                else
+                    b.path("src/example.zig"),
+                .target = target,
+                .optimize = optimize,
+            }),
+        });
+        example.root_module.addImport("sdl3", module);
+        build_example_step.dependOn(&example.step);
 
-    const build_example_step = b.step("example", "Build the example app");
-    build_example_step.dependOn(&example.step);
-
-    const run_example = b.addRunArtifact(example);
-    const run_step = b.step("run-example", "Run the example app");
-    run_step.dependOn(&run_example.step);
+        const run_example = b.addRunArtifact(example);
+        run_example_step.dependOn(&run_example.step);
+    }
 }

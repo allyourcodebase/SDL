@@ -11,6 +11,7 @@ pub fn build(
     _: std.lang.Optimize,
     lib: *std.Build.Step.Compile,
     build_config_h: *std.Build.Step.ConfigHeader,
+    _: root.SystemPaths,
 ) void {
     const upstream = b.dependency("sdl", .{});
 
@@ -279,7 +280,9 @@ pub fn build(
             }
 
             const version_h = b.addConfigHeader(.{
-                .style = .{ .autoconf_file = b.path("deps/glib/gversionmacros.h.in"), },
+                .style = .{
+                    .autoconf_file = b.path("deps/glib/gversionmacros.h.in"),
+                },
                 .include_path = "glib/gversionmacros.h",
             }, .{
                 .GLIB_VERSIONS = @embedFile("../deps/glib/glib_versions.h"),
@@ -309,7 +312,9 @@ pub fn build(
                 const version_string = build_zon.dependencies.xcursor.version;
                 const version = comptime std.SemanticVersion.parse(version_string) catch unreachable;
                 const config = b.addConfigHeader(.{
-                    .style = .{ .autoconf_header = xcursor.path("include/X11/Xcursor/Xcursor.h.in"), },
+                    .style = .{
+                        .autoconf_header = xcursor.path("include/X11/Xcursor/Xcursor.h.in"),
+                    },
                     .include_path = "X11/Xcursor/Xcursor.h",
                 }, .{
                     .XCURSOR_LIB_MAJOR = @as(i64, version.major),
@@ -504,7 +509,13 @@ pub fn build(
 
     // Add the platform specific SDL sources
     lib.root_module.addCSourceFiles(.{
-        .files = &(sources.unix ++ sources.unix_dialog ++ sources.unix_tray ++ sources.linux ++ sources.x11 ++ sources.pthread),
+        .files = &(sources.unix ++
+            sources.unix_dialog ++
+            sources.unix_tray ++
+            sources.linux ++
+            sources.x11 ++
+            sources.pthread ++
+            sources.main_callbacks_generic),
         .root = upstream.path("src"),
         .flags = root.flags,
     });
