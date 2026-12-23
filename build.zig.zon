@@ -257,7 +257,7 @@
             },
         },
         .xi = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxi/-/archive/libXi-1.8.3/libxi-libXi-1.8.2.tar.gz",
+            .url = "https://gitlab.freedesktop.org/xorg/lib/libxi/-/archive/libXi-1.8.2/libxi-libXi-1.8.2.tar.gz",
             .version = "1.8.2",
             .hash = "xi-1.8.2-__8AAH3zAABZwzYaL0nbx3n-CaHsrWKXt-Oubq2d2qTv",
             .lazy = true,
@@ -267,9 +267,9 @@
             },
         },
         .xfixes = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxfixes/-/archive/libXfixes-6.0.2/libxfixes-libXfixes-6.0.0.tar.gz",
+            .url = "https://gitlab.freedesktop.org/xorg/lib/libxfixes/-/archive/libXfixes-6.0.0/libxfixes-libXfixes-6.0.0.tar.gz",
             .version = "6.0.0",
-            .hash = "xfixes-6.0.0-__8AAOkmAADyoB7X8vLZjRpBvRKNkWaGEVib6cSuJI4M",
+            .hash = "xfixes-6.0.0-__8AABMnAAAK7OaKALOhrpn8fK6l-xugIY1JmM3oXN5s",
             .lazy = true,
             .paths = .{
                 "include",
@@ -277,7 +277,7 @@
             },
         },
         .xrandr = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxrandr/-/archive/libXrandr-1.5.5/libxrandr-libXrandr-1.5.4.tar.gz",
+            .url = "https://gitlab.freedesktop.org/xorg/lib/libxrandr/-/archive/libXrandr-1.5.4/libxrandr-libXrandr-1.5.4.tar.gz",
             .version = "1.5.4",
             .hash = "xrandr-1.5.4-__8AAOFQAADkDb1wQm_KzFVLgdecMXuDNMJJ6x0s7kyh",
             .lazy = true,
@@ -297,12 +297,12 @@
             },
         },
         .decor = .{
-            .url = "https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.5/libdecor-0.2.2.tar.gz",
+            .url = "https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.2/libdecor-0.2.2.tar.gz",
             .version = "0.2.2",
-            .hash = "decor-0.2.2-__8AAMFfAADxYz1gd-IK_819qNFYphpio8JnHpMoaNrM",
+            .hash = "decor-0.2.2-__8AAIVlAAAqZG2vUH-Qn0sUyOEGEk7zBHNclRQCWeIA",
             .lazy = true,
             .paths = .{
-                "plugins/common/libdecor-cairo-blur.h",
+                "src/plugins/common/libdecor-cairo-blur.h",
                 "src/cursor-settings.h",
                 "src/libdecor-fallback.h",
                 "src/libdecor-plugin.h",
@@ -387,11 +387,11 @@
             },
         },
         .pulseaudio = .{
-            .url = "https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/archive/v16.2/pulseaudio-v17.0.tar.gz",
+            .url = "https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/archive/v17.0/pulseaudio-v17.0.zip",
             .version = "17.0.0",
             .api_version = "12", // From `meson.build`, does not directly track version!
             .protocol_version = "35", // From `meson.build`, does not directly track version!
-            .hash = "pulseaudio-17.0.0-__8AACdLBQCX7QwLWTCUhY5TWwFbA6JUdLaS70twQl77",
+            .hash = "pulseaudio-17.0.0-__8AACRLBQAve3sAZso0UYHcB7iS9Imv-K9TSXVXKDYz",
             .lazy = true,
             .paths = .{
                 "src/pulse/cdecl.h",
