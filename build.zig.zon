@@ -5,7 +5,7 @@
     .minimum_zig_version = "0.18.0-dev.1832+a9e3188c3",
     .dependencies = .{
         .sdl = .{
-            .url = "https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.22.tar.gz",
+            .url = "git+https://github.com/libsdl-org/SDL.git#release-3.4.22",
             .version = "3.4.22",
             .hash = "sdl-3.4.22-__8AAFa8wAHb6UiM0a95ZtGcIa9uK912lZj1_RWbyz0l",
             .paths = .{
@@ -32,7 +32,7 @@
         // If updating to a new SLR, note that some additional headers are vendored under `deps/`
         // for various reasons that are documented in the respective `deps/*/README.md`s.
         .dbus = .{
-            .url = "https://gitlab.freedesktop.org/dbus/dbus/-/archive/dbus-1.16.2/dbus-dbus-1.16.2.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/dbus/dbus.git#dbus-1.16.2",
             .version = "1.16.2",
             .hash = "dbus-1.16.2-__8AANhVBwDXAeAHk-kqb8BKmTLhBqs7bXfJ55QWVfwJ",
             .lazy = true,
@@ -114,7 +114,7 @@
             },
         },
         .x11 = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libx11/-/archive/libX11-1.8.12/libx11-libX11-1.8.12.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libx11.git#libX11-1.8.12",
             .version = "1.8.12",
             .hash = "x11-1.8.12-__8AAJ2MBADJLT0vYKXsLYCg1giW1uMVSQ0MqA_SaRkq",
             .lazy = true,
@@ -125,7 +125,7 @@
         },
         .wayland = .{
             // Partially vendored, see `deps/wayland/README.md` when updating!
-            .url = "https://gitlab.freedesktop.org/wayland/wayland/-/archive/1.23.1/wayland-1.23.1.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/wayland/wayland.git#1.23.1",
             .version = "1.23.1",
             .hash = "wayland-1.23.1-__8AAC_YAQA90teR997gWVr4s1017m4dqTMbciWxUIna",
             .lazy = true,
@@ -150,7 +150,7 @@
             },
         },
         .xkbcommon = .{
-            .url = "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.7.0.tar.gz",
+            .url = "git+https://github.com/xkbcommon/libxkbcommon.git#xkbcommon-1.7.0",
             .version = "1.7.0",
             .hash = "xkbcommon-1.7.0-__8AAAHoBQCv75_L0bkI5p6NUuPqeVAgsf4lhrD759B2",
             .lazy = true,
@@ -160,7 +160,7 @@
             },
         },
         .xorgproto = .{
-            .url = "https://gitlab.freedesktop.org/xorg/proto/xorgproto/-/archive/xorgproto-2024.1/xorgproto-xorgproto-2024.1.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/proto/xorgproto.git#xorgproto-2024.1",
             .version = "2024.1.0",
             .hash = "xorgproto-2024.1.0-__8AALSLFAD-WtEc2P-DMuLfzrS1iQfqEmGSD-S-cg0Q",
             .lazy = true,
@@ -169,7 +169,7 @@
             },
         },
         .xext = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxext/-/archive/libXext-1.3.4/libxext-libXext-1.3.4.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxext.git#libXext-1.3.4",
             .version = "1.3.4",
             .hash = "xext-1.3.4-__8AAKT_AAD7yrT-QXnTNq_r7IjxxvvlLtrRP8gsXoad",
             .lazy = true,
@@ -179,6 +179,7 @@
             },
         },
         .ibus = .{
+            // The package's beta tag is never removed in the tagged repo, but it is removed in the release zip file.
             .url = "https://github.com/ibus/ibus/releases/download/1.5.32/ibus-1.5.32.tar.gz",
             .version = "1.5.32",
             .hash = "ibus-1.5.32-__8AAG5VCgD-rwzaG3hcxHEE993puMY4OFcByPAtqwvH",
@@ -237,6 +238,7 @@
             },
         },
         .usb = .{
+            // The zipped release removes .gitignore files compared to the repo, so the repo and released zip are not interchangeable.
             .url = "https://github.com/libusb/libusb/archive/refs/tags/v1.0.28.zip",
             .version = "1.0.28",
             .hash = "usb-1.0.28-__8AAN63AQBPCxBumtxkcop6IE421dbZYWkDT_Zydv_Q",
@@ -247,7 +249,7 @@
             },
         },
         .xcursor = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxcursor/-/archive/libXcursor-1.2.3/libxcursor-libXcursor-1.2.3.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxcursor.git#libXcursor-1.2.3",
             .version = "1.2.3",
             .hash = "xcursor-1.2.3-__8AAIA3AAC9TKSNfekR38T6UQY-YBgTSpWwC9votNSk",
             .lazy = true,
@@ -257,7 +259,7 @@
             },
         },
         .xi = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxi/-/archive/libXi-1.8.2/libxi-libXi-1.8.2.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxi.git#libXi-1.8.2",
             .version = "1.8.2",
             .hash = "xi-1.8.2-__8AAH3zAABZwzYaL0nbx3n-CaHsrWKXt-Oubq2d2qTv",
             .lazy = true,
@@ -267,7 +269,7 @@
             },
         },
         .xfixes = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxfixes/-/archive/libXfixes-6.0.0/libxfixes-libXfixes-6.0.0.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxfixes.git#libXfixes-6.0.0",
             .version = "6.0.0",
             .hash = "xfixes-6.0.0-__8AABMnAAAK7OaKALOhrpn8fK6l-xugIY1JmM3oXN5s",
             .lazy = true,
@@ -277,7 +279,7 @@
             },
         },
         .xrandr = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxrandr/-/archive/libXrandr-1.5.4/libxrandr-libXrandr-1.5.4.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxrandr.git#libXrandr-1.5.4",
             .version = "1.5.4",
             .hash = "xrandr-1.5.4-__8AAOFQAADkDb1wQm_KzFVLgdecMXuDNMJJ6x0s7kyh",
             .lazy = true,
@@ -287,7 +289,7 @@
             },
         },
         .xrender = .{
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxrender/-/archive/libXrender-0.9.12/libxrender-libXrender-0.9.12.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxrender.git#libXrender-0.9.12",
             .version = "0.9.12",
             .hash = "xrender-0.9.12-__8AAJaMAAC4l_BBnjStHCy8ljsWcCtOnoDgjXrvHgA9",
             .lazy = true,
@@ -297,7 +299,7 @@
             },
         },
         .decor = .{
-            .url = "https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.2/libdecor-0.2.2.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/libdecor/libdecor.git#0.2.2",
             .version = "0.2.2",
             .hash = "decor-0.2.2-__8AAIVlAAAqZG2vUH-Qn0sUyOEGEk7zBHNclRQCWeIA",
             .lazy = true,
@@ -313,7 +315,7 @@
             },
         },
         .pipewire = .{
-            .url = "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.4.2/pipewire-1.4.2.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/pipewire/pipewire.git#1.4.2",
             .version = "1.4.2",
             .api_version = "0.3", // From `meson.build`, does not directly track `version`!
             .hash = "pipewire-1.4.2-__8AAOzZDgDIdIgbFn3c0sZ_u2DdXm_m33O9HIadfHDr",
@@ -377,7 +379,7 @@
             // Not part of the Steam Linux Runtime so we just grabbed the latest stable release at
             // the time of writing. Not necessary for SDL to function, it will happily try a variety
             // of audio backends.
-            .url = "https://github.com/jackaudio/jack2/archive/refs/tags/jack2-control-api-relicense-nedko.tar.gz",
+            .url = "git+https://github.com/jackaudio/jack2.git#jack2-control-api-relicense-nedko",
             .version = "1.9.22",
             .hash = "jack2-1.9.22-__8AAJchAwBncQFF3hxW6E7nq3bShxafJgwfZi3_KarJ",
             .lazy = true,
@@ -387,7 +389,7 @@
             },
         },
         .pulseaudio = .{
-            .url = "https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/archive/v17.0/pulseaudio-v17.0.zip",
+            .url = "git+https://gitlab.freedesktop.org/pulseaudio/pulseaudio.git#v17.0",
             .version = "17.0.0",
             .api_version = "12", // From `meson.build`, does not directly track version!
             .protocol_version = "35", // From `meson.build`, does not directly track version!
@@ -437,7 +439,7 @@
             // Not part of the Steam Linux Runtime so we just grabbed the latest stable release at
             // the time of writing. Not necessary for SDL to function, only necessary to use the API
             // that enables/disables the users's screen saver.
-            .url = "https://gitlab.freedesktop.org/xorg/lib/libxscrnsaver/-/archive/libXScrnSaver-1.2.5/libxscrnsaver-libXScrnSaver-1.2.5.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/xorg/lib/libxscrnsaver.git#libXScrnSaver-1.2.5",
             .version = "1.2.5",
             .hash = "xscrnsaver-1.2.5-__8AAJYaAAA5q2KrHFo1uULrNyw5hy5C-HQMahg89WbV",
             .lazy = true,
@@ -448,7 +450,7 @@
         },
         .alsa = .{
             // Partially vendored, see `deps/alsa/README.md` when updating!
-            .url = "https://github.com/alsa-project/alsa-lib/archive/refs/tags/v1.2.14.tar.gz",
+            .url = "git+https://github.com/alsa-project/alsa-lib.git#v1.2.14",
             .version = "1.2.14",
             .hash = "alsa-1.2.14-__8AAL6mCQC2sDv-CA-9DD5qJEpczFabnxTTQeJLLEfq",
             .lazy = true,
@@ -474,7 +476,7 @@
             .version = "1.0.16",
             .interface_version = 4,
             .unicode_version = "16.0.0",
-            .url = "https://github.com/fribidi/fribidi/archive/refs/tags/v1.0.16.tar.gz",
+            .url = "git+https://github.com/fribidi/fribidi.git#v1.0.16",
             .hash = "fribidi-1.0.16-__8AANv8AQCyZmlxFpoxbZ953ox2LCbFDE4jexHEfCj4",
             .lazy = true,
             .paths = .{
@@ -514,7 +516,7 @@
             },
         },
         .thai = .{
-            .url = "https://github.com/tlwg/libthai/archive/refs/tags/v0.1.29.tar.gz",
+            .url = "git+https://github.com/tlwg/libthai.git#v0.1.29",
             .version = "0.1.29",
             .hash = "thai-0.1.29-__8AAH00AQCyvEsNwJ9C_RTVx_GVABDr4dBf6TFs5NSB",
             .lazy = true,
@@ -524,7 +526,7 @@
             },
         },
         .drm = .{
-            .url = "https://gitlab.freedesktop.org/mesa/libdrm/-/archive/libdrm-2.4.124/libdrm-libdrm-2.4.124.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/mesa/libdrm.git#libdrm-2.4.124",
             .hash = "drm-2.4.124-__8AALUFCQCAMkAmCJAfHhK-GSog9LROV_DxkJTexRBH",
             .version = "2.4.124",
             .lazy = true,
@@ -543,7 +545,7 @@
             },
         },
         .mesa = .{
-            .url = "https://gitlab.freedesktop.org/mesa/mesa/-/archive/mesa-25.0.7/mesa-mesa-25.0.7.tar.gz",
+            .url = "git+https://gitlab.freedesktop.org/mesa/mesa.git#mesa-25.0.7",
             .version = "25.0.7",
             .hash = "mesa-25.0.7-__8AAHBGGAASFMgSWNFKwJ0RuIrSkc0Pm2lA6wGXTMkD",
             .lazy = true,
@@ -558,7 +560,7 @@
             // of the dynamic library at runtime.
             //
             // Partially vendored, see `deps/uring/README.md` when updating!
-            .url = "https://github.com/axboe/liburing/archive/refs/tags/liburing-2.15.tar.gz",
+            .url = "git+https://github.com/axboe/liburing.git#liburing-2.15",
             .hash = "uring-2.15.0-__8AAEXsAQD15nlhV3vR8m0UgHJmPVRAUjeRLex5IAYN",
             .version = "2.15.0",
             .lazy = true,
@@ -569,7 +571,7 @@
         },
         .glib = .{
             // Partially vendored, see `deps/glib/README.md` when updating!
-            .url = "https://gitlab.gnome.org/GNOME/glib/-/archive/2.84.4/glib-2.84.4.tar.gz",
+            .url = "git+https://gitlab.gnome.org/GNOME/glib.git#2.84.4",
             .hash = "glib-2.84.4-__8AADE7cACScpP-NWzHTyE5fEXgHyIqId19mAFaSucV",
             .version = "2.84.4",
             .lazy = true,
@@ -985,7 +987,7 @@
         },
         .systemd = .{
             // Partially vendored, see `deps/alsa/README.md` when updating!
-            .url = "https://github.com/systemd/systemd/archive/refs/tags/v257.13.tar.gz",
+            .url = "git+https://github.com/systemd/systemd.git#v257.13",
             .hash = "systemd-257.13.0-__8AAIThAADM4U-e8MVKTAJeCD_gfy8RmgXnAY-6H5d3",
             .version = "257.13.0",
             .lazy = true,
